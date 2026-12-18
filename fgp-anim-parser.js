@@ -2,7 +2,9 @@ const CHARACTER_ALIASES = new Map([
   ["proton", "proton"], ["protonio", "proton"], ["próton", "proton"],
   ["neutron", "neutron"], ["neutro", "neutron"], ["nêutron", "neutron"],
   ["electron", "electron"], ["eletron", "electron"], ["elétron", "electron"],
-  ["photon", "photon"], ["foton", "photon"], ["fóton", "photon"]
+  ["photon", "photon"], ["foton", "photon"], ["fóton", "photon"],
+  ["quarkup", "quark-up"], ["up", "quark-up"], ["quark-up", "quark-up"],
+  ["quarkdown", "quark-down"], ["down", "quark-down"], ["quark-down", "quark-down"]
 ]);
 
 const NUMBER = "-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)";
