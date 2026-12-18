@@ -490,12 +490,18 @@ function renderScene(time = 0) {
         THREE.MathUtils.degToRad(currentState.cameraOrbit.degrees || 0)
       );
     }
+    if (currentState.cameraFocusFromOrbitDegrees) {
+      followOffset.applyAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        THREE.MathUtils.degToRad(currentState.cameraFocusFromOrbitDegrees)
+      );
+    }
     const followDistance = Math.max(0.75, followOffset.length() + (currentState.cameraDolly || 0));
     followOffset.setLength(followDistance);
     const followedPosition = followObject.position.clone().add(followOffset);
     const blend = THREE.MathUtils.clamp(currentState.cameraFollowBlend ?? 1, 0, 1);
-    cameraPosition.copy(scriptedPosition.lerp(followedPosition, blend));
-    if (!lookObject) viewTarget.copy(followObject.position);
+    const previousShotPosition = viewTarget.clone().add(offset);
+    cameraPosition.copy(previousShotPosition.lerp(followedPosition, blend));
   } else {
     cameraPosition.copy(viewTarget).add(offset);
   }
