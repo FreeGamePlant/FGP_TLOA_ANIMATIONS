@@ -168,6 +168,18 @@ export function compileFGPA(source) {
       continue;
     }
 
+    const backgroundGradientMatch = line.match(/^BKG\.GRADIENT\s*:\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["']\s*,\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["'](?:\s*,\s*["']?(vertical|horizontal|diagonal)["']?)?$/i);
+    if (backgroundGradientMatch) {
+      add("backgroundGradient", {
+        gradient: {
+          from: backgroundGradientMatch[1],
+          to: backgroundGradientMatch[2],
+          direction: (backgroundGradientMatch[3] || "vertical").toLowerCase()
+        }
+      });
+      continue;
+    }
+
     const createMatch = line.match(/^CREATE\.([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\.([\s\S]+)$/i);
     if (createMatch) {
       const [characterName, instanceId] = createMatch[1].split("#");
