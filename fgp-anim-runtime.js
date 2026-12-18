@@ -187,14 +187,12 @@ export class FGPAnimRuntime {
         case "cameraFollow":
           cameraFollow = command.actorId || command.targetId;
           cameraLookAt = null;
-          cameraRotation = null;
           cameraFollowBlend = 1;
           break;
 
         case "cameraFollowTimed":
           cameraFollow = command.actorId;
           cameraLookAt = null;
-          cameraRotation = null;
           cameraFollowBlend = smoothstep((time - command.start) / command.duration);
           break;
 
