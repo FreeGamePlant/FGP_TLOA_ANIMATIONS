@@ -380,7 +380,8 @@ test("runtime envia estado completo de câmera ao renderizador", () => {
   assert.deepEqual(capturedState.cameraPosition, [0, 2, 8]);
   assert.deepEqual(capturedState.cameraRotation, [0, 0, 0]);
   assert.equal(capturedState.cameraAngle, 50);
-  assert.equal(capturedState.cameraFollow, "photon");
+  // CAMERA.MOV assume o controle da posição e encerra o FOLLOW ativo.
+  assert.equal(capturedState.cameraFollow, null);
   assert.equal(capturedState.cameraLookAt, "photon");
   assert.equal(capturedState.cameraZoom, 6);
 });
@@ -442,12 +443,13 @@ test("runtime envia os novos estados cinematográficos ao renderizador", () => {
   assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
   runtime.load(compiled);
   runtime.renderAt(compiled.duration);
-  // FRAME inicia uma nova composição e limpa os movimentos incompatíveis anteriores.
+  // FRAME preserva a tomada anterior como origem da transição;
+  // o dolly antigo é absorvido e os ângulos/modos ficam disponíveis durante a composição.
   assert.equal(state.cameraDolly, 0);
-  assert.equal(state.cameraPan, 0);
-  assert.equal(state.cameraTilt, 0);
-  assert.equal(state.cameraOrbit, null);
-  assert.equal(state.cameraFollow, null);
+  assert.equal(state.cameraPan, 25);
+  assert.equal(state.cameraTilt, -10);
+  assert.equal(state.cameraOrbit.actorId, "photon");
+  assert.equal(state.cameraFollow, "photon");
   assert.equal(state.cameraFrame.targets.length, 2);
   assert.equal(state.letterboxAmount, 0.18);
 });
