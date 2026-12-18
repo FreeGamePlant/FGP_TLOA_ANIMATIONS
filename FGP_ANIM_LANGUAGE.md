@@ -163,7 +163,7 @@ A câmera do Live Action é somente visualização. Arraste, roda do mouse e ges
 - `CAMERA.ZOOM: 6`: distância da câmera ao alvo; maior valor afasta e menor aproxima.
 - `CAMERA.MOV: x.y.z`: move a câmera com interpolação suave de 0,75 segundo.
 
-A posição padrão é `0.0.0.9.5`, com campo de visão de 38 graus. Com FOLLOW, a posição configurada é usada como deslocamento relativo ao personagem. Sem FOLLOW ou LOOKAT, a câmera aponta para a origem. Todos os valores são recalculados a partir do tempo do roteiro, garantindo reprodução determinística.
+A posição padrão é `0.0.9.5` (X.Y.Z), com campo de visão de 38 graus. Com FOLLOW, a posição configurada é usada como deslocamento relativo ao personagem. Sem FOLLOW ou LOOKAT, a câmera aponta para a origem. Todos os valores são recalculados a partir do tempo do roteiro, garantindo reprodução determinística.
 
 ### Direção cinematográfica da câmera
 
@@ -182,7 +182,9 @@ A posição padrão é `0.0.0.9.5`, com campo de visão de 38 graus. Com FOLLOW,
 - ORBIT: circula ao redor do personagem pelo ângulo indicado.
 - FOCUS: direciona o olhar da câmera ao personagem; não aplica desfoque óptico.
 - FOLLOW: passa a acompanhar o personagem durante a duração indicada.
-- FRAME: enquadra automaticamente um ou mais personagens durante a duração indicada.
+- FRAME: enquadra automaticamente um ou mais personagens durante a duração indicada. O cálculo considera o tamanho dos modelos, o campo de visão vertical e a proporção real do vídeo (incluindo 9:16 e 16:9). Movimentos Dolly executados depois do FRAME são aplicados sobre o enquadramento, sem serem anulados.
+- FOCUS: além de apontar para o personagem, aproxima gradualmente a câmera até uma distância cinematográfica padrão de 5,2 unidades, respeitando um ZOOM explícito quando definido.
+- Uma nova posição CAMERA.POS inicia uma tomada limpa: cancela follow, orbit, frame, dolly, pan, tilt e zoom anteriores.
 - TRANSITION: define a duração padrão das próximas transições suaves de foco. O padrão é 0,8 segundo.
 
 Ângulos em graus e durações em segundos. Instâncias como Photon#2 são aceitas.
