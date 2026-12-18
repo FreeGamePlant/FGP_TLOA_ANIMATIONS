@@ -58,7 +58,7 @@ Comandos reconhecidos nesta versão:
 
 - SCENE.REGION / SCENE.ENDREGION
 - SCENE.TRANSITION: "suave" e SCENE.TRANSITION.Dir/Esc: "replacement"
-- BKG.COLOR
+- SKY.COLOR / SKY.GRADIENT e FLOOR.COLOR (BKG.COLOR / BKG.GRADIENT continuam como aliases do céu)
 - CREATE (inclui instâncias independentes com `Personagem#id` e `CREATE.MasterFlower` para o narrador invisível)
 - ASK / PAUSA (inclui `MasterFlower.ASK` e `MasterFlower.PAUSA`)
 - MOV
