@@ -344,7 +344,7 @@ export class FGPAnimRuntime {
           cameraFocusFromOrbitDegrees = 0;
           cameraFocusFromFollow = false;
           cameraFocusBlend = 1;
-          cameraZoom = null;
+          // O zoom explícito é uma distância de enquadramento e sobrevive ao movimento absoluto.
           cameraDolly = 0;
           cameraPan = 0;
           cameraTilt = 0;
