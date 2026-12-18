@@ -257,3 +257,8 @@ Esses padrões estão centralizados em fgp-anim-parser.js e podem ser alterados 
 - Controles adicionais de easing e curvas de movimento da câmera.
 - Frames de rosto/expressão. Eles serão carregados quando os designs forem adicionados às pastas dos personagens.
 - Comandos independentes para legendas e sincronização de áudio. O comando ASK já é apresentado como legenda cinematográfica; ainda não há faixa de áudio.
+
+
+## Movimento do fóton
+
+O fóton permanece apoiado no chão quando está parado. Ele não possui mais flutuação automática. Quando recebe um comando `MOV`, utiliza a mesma animação de deslocamento das demais partículas: impulso, pequeno salto, squash/stretch e aterrissagem. Sua sombra acompanha a altura do salto, enquanto o brilho amarelo permanece ativo.

@@ -212,7 +212,7 @@ export class FGPAnimRuntime {
           const previous = actor.position;
           actor.position = previous.map((value, index) => mix(value, target[index], progress));
 
-          if (command.characterId === "photon" || rawProgress >= 1) {
+          if (rawProgress >= 1) {
             actor.jumpHeight = 0;
             actor.jumpScale = [1, 1, 1];
           } else {

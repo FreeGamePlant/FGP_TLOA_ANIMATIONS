@@ -720,10 +720,8 @@ export const rendererAPI = {
       object.visible = Boolean(characterState.visible);
       const [x, height, z] = characterState.position;
       const radius = object.userData.radius || 0.5;
-      const isPhoton = object.userData.characterId === "photon";
-      const hover = isPhoton ? Math.sin((Number(nextState.time) || 0) * 2.4 + (id.length * 0.37)) * 0.12 : 0;
-      const jumpHeight = isPhoton ? 0 : (Number(characterState.jumpHeight) || 0);
-      object.position.set(x, FLOOR_Y + radius + height + (isPhoton ? 0.9 : 0) + jumpHeight + hover, z);
+      const jumpHeight = Number(characterState.jumpHeight) || 0;
+      object.position.set(x, FLOOR_Y + radius + height + jumpHeight, z);
 
       const jumpScale = Array.isArray(characterState.jumpScale) ? characterState.jumpScale : [1, 1, 1];
       object.scale.set(
