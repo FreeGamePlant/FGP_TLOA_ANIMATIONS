@@ -1,4 +1,4 @@
-const DEFAULT_BACKGROUND = "#070b12";
+const DEFAULT_BACKGROUND = "#abfff9";
 
 function mix(a, b, amount) {
   return a + (b - a) * amount;
@@ -212,7 +212,7 @@ export class FGPAnimRuntime {
           const previous = actor.position;
           actor.position = previous.map((value, index) => mix(value, target[index], progress));
 
-          if (rawProgress >= 1) {
+          if (command.characterId === "photon" || rawProgress >= 1) {
             actor.jumpHeight = 0;
             actor.jumpScale = [1, 1, 1];
           } else {
