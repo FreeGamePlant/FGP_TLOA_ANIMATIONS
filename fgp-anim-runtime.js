@@ -193,7 +193,6 @@ export class FGPAnimRuntime {
           cameraFrame = null;
           cameraFocusFrom = null;
           cameraFocusDistance = null;
-          cameraRotation = null;
           cameraFollowBlend = 1;
           break;
 
@@ -204,7 +203,6 @@ export class FGPAnimRuntime {
           cameraFrame = null;
           cameraFocusFrom = null;
           cameraFocusDistance = null;
-          cameraRotation = null;
           cameraFollowBlend = smoothstep((time - command.start) / command.duration);
           break;
 
@@ -262,7 +260,6 @@ export class FGPAnimRuntime {
 
         case "cameraLookAt":
           cameraLookAt = command.actorId || command.targetId;
-          cameraFollow = null;
           cameraOrbit = null;
           cameraFrame = null;
           cameraFocusFrom = null;
