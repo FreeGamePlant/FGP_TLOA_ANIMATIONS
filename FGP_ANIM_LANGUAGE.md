@@ -62,6 +62,17 @@ Os vinte e um personagens internos podem ser chamados pelos nomes aceitos abaixo
 | gluon-neutral-1 | GluonNeutral1 |
 | gluon-neutral-2 | GluonNeutral2 |
 
+### Narrador virtual — Master Flower
+
+Master Flower é um narrador que conversa com os personagens, mas não possui modelo 3D. Ele nunca aparece no Live Action nem no MP4, não ocupa posição no universo e não pode ser alvo de comandos de câmera. Sua fala aparece nas legendas com identificação própria.
+
+    CREATE.MasterFlower
+    MasterFlower.ASK: "Olá! Quem é você?", 2
+    Photon.ASK: "Sou um fóton!", 1.5
+    MasterFlower.PAUSA: 0.5
+
+Crie o narrador uma vez em cada região antes de usar `MasterFlower.ASK` ou `MasterFlower.PAUSA`. O narrador aceita apenas esses dois comandos; não recebe posição, movimento, escala, expressões ou enquadramento. Não é necessário cadastrar imagens ou modelos para ele.
+
 ### Instâncias de personagens
 
 É possível criar mais de um personagem do mesmo tipo na mesma cena usando um identificador após `#`. Cada instância tem posição, movimento, fala e visibilidade independentes:
@@ -215,7 +226,7 @@ Ativa e desativa o tremor de câmera.
 - Cada comando deve ocupar sua própria linha.
 - Coordenadas usam três números separados por pontos: X.Y.Z.
 - O editor informa erros e avisos com o número da linha.
-- O comando CREATE é necessário para colocar um personagem na cena após o início de uma região.
+- O comando CREATE é necessário para colocar um personagem na cena após o início de uma região. `CREATE.MasterFlower` é uma exceção virtual: registra o narrador invisível sem coordenadas ou objeto 3D.
 - Instâncias adicionais usam `Personagem#id`; cada instância deve receber seu próprio CREATE antes dos comandos de ação.
 - Comandos desconhecidos ou argumentos inválidos impedem a execução.
 
