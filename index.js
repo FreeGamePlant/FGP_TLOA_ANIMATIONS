@@ -2,6 +2,8 @@ import { characterModel as proton } from "./Assets/Characters/Proton/model.js";
 import { characterModel as neutron } from "./Assets/Characters/Neutron/model.js";
 import { characterModel as electron } from "./Assets/Characters/Electron/model.js";
 import { characterModel as photon } from "./Assets/Characters/Photon/model.js";
+import { characterModel as quarkUp } from "./Assets/Characters/QuarkUp/model.js";
+import { characterModel as quarkDown } from "./Assets/Characters/QuarkDown/model.js";
 import { compileFGPA } from "./fgp-anim-parser.js";
 import { FGPAnimRuntime } from "./fgp-anim-runtime.js";
 import { exportAnimationToMp4 } from "./video-exporter.js";
