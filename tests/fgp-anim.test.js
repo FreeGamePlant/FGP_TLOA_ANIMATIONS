@@ -442,10 +442,12 @@ test("runtime envia os novos estados cinematográficos ao renderizador", () => {
   assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
   runtime.load(compiled);
   runtime.renderAt(compiled.duration);
-  assert.equal(state.cameraDolly, -3);
-  assert.equal(state.cameraPan, 25);
-  assert.equal(state.cameraTilt, -10);
-  assert.equal(state.cameraOrbit.actorId, "photon");
+  // FRAME inicia uma nova composição e limpa os movimentos incompatíveis anteriores.
+  assert.equal(state.cameraDolly, 0);
+  assert.equal(state.cameraPan, 0);
+  assert.equal(state.cameraTilt, 0);
+  assert.equal(state.cameraOrbit, null);
+  assert.equal(state.cameraFollow, null);
   assert.equal(state.cameraFrame.targets.length, 2);
   assert.equal(state.letterboxAmount, 0.18);
 });
@@ -465,9 +467,9 @@ test("runtime limpa órbita e enquadramento ao trocar para foco individual", () 
     "CAMERA.ORBIT: Photon, 90, 1",
     "CAMERA.FRAME: Photon, Photon#2, 1",
     "CAMERA.FOCUS: Photon#2"
-  ].join("\\n"));
+  ].join("\n"));
 
-  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
   runtime.load(compiled);
   runtime.renderAt(compiled.duration);
 
@@ -493,9 +495,9 @@ test("runtime preserva dolly sobre o enquadramento e zera movimentos ao iniciar 
     "CAMERA.FRAME: Photon, Photon#2, 1",
     "CAMERA.DOLLY.IN: 1, 1",
     "CAMERA.POS: 0.0.8"
-  ].join("\\n"));
+  ].join("\n"));
 
-  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
   runtime.load(compiled);
   runtime.renderAt(compiled.duration);
 
