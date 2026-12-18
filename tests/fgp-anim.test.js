@@ -155,7 +155,7 @@ test("reconhece os oito estados de cor dos glúons", () => {
     "SCENE.REGION",
     ...names.map((name, index) => `CREATE.${name}.${index - 3}.0.0`),
     "SCENE.ENDREGION"
-  ].join("\\n"));
+  ].join("\n"));
 
   assert.equal(result.valid, true);
   assert.deepEqual(
