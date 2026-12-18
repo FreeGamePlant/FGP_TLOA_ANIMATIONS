@@ -581,9 +581,9 @@ test("FOLLOW temporizado parte da tomada atual em vez de saltar para a origem", 
     "CREATE.Photon#2.3.0.0",
     "CAMERA.FOCUS: Photon",
     "CAMERA.FOLLOW: Photon#2, 1.5"
-  ].join("\\n"));
+  ].join("\n"));
 
-  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
   runtime.load(compiled);
   runtime.renderAt(compiled.duration);
 
