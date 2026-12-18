@@ -48,6 +48,7 @@ export class FGPAnimRuntime {
     }
 
     let background = DEFAULT_BACKGROUND;
+    let backgroundGradient = null;
     let cameraFollow = null;
     let cameraLookAt = null;
     let cameraPosition = [0, 0, 9.5];
@@ -102,6 +103,7 @@ export class FGPAnimRuntime {
           characters[id].position = [...(this.homePositions[id] || [0, 0, 0])];
         }
         background = DEFAULT_BACKGROUND;
+        backgroundGradient = null;
         cameraFollow = null;
         cameraLookAt = null;
         cameraPosition = [0, 0, 9.5];
@@ -149,6 +151,11 @@ export class FGPAnimRuntime {
 
         case "background":
           background = command.color;
+          backgroundGradient = null;
+          break;
+
+        case "backgroundGradient":
+          backgroundGradient = { ...command.gradient };
           break;
 
         case "create":
@@ -362,6 +369,7 @@ export class FGPAnimRuntime {
     this.renderer.applyState({
       characters,
       background,
+      backgroundGradient,
       cameraFollow,
       cameraLookAt,
       cameraPosition,
