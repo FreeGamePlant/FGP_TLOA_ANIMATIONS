@@ -151,3 +151,11 @@ const editor = document.getElementById('codeEditor');
 // A interface informa o estado real do catálogo sem fingir que o renderizador 3D já existe.
 sceneState.textContent = "● 4 MODELOS CADASTRADOS · RENDERIZADOR EM DESENVOLVIMENTO";
 statusMessage.textContent = "4 personagens internos carregados · viewport 3D em desenvolvimento";
+
+
+// Inicializa o renderizador depois que o catálogo de personagens estiver disponível.
+import("./three-renderer.js").catch(error => {
+  console.error("Falha ao iniciar o Live Action 3D:", error);
+  sceneState.textContent = "● ERRO AO INICIAR O RENDERIZADOR 3D";
+  statusMessage.textContent = "Verifique o suporte WebGL e a conexão com o CDN do Three.js.";
+});
