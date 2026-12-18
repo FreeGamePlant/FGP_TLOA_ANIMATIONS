@@ -37,22 +37,50 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
-scene.add(new THREE.HemisphereLight(0xdceeff, 0x172238, 2.1));
-
-const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
-keyLight.position.set(-3, 5, 7);
-scene.add(keyLight);
-
-const fillLight = new THREE.PointLight(0x58bfff, 16, 30);
-fillLight.position.set(4, 1, 5);
-scene.add(fillLight);
-
-const rimLight = new THREE.PointLight(0x8c79ff, 12, 25);
-rimLight.position.set(-4, -2, -3);
-scene.add(rimLight);
+// Mundo sem iluminação global: os materiais não dependem de luzes da cena.
 
 const objects = new Map();
 const homePositions = {};
+
+let backgroundGradientTexture = null;
+let backgroundGradientKey = "";
+
+function createBackgroundGradientTexture(specification) {
+  const from = String(specification.from || "#070b12");
+  const to = String(specification.to || "#17243a");
+  const direction = specification.direction || "vertical";
+  const key = [from, to, direction].join("|");
+  if (backgroundGradientTexture && backgroundGradientKey === key) return backgroundGradientTexture;
+
+  const gradientCanvas = document.createElement("canvas");
+  gradientCanvas.width = 8;
+  gradientCanvas.height = 512;
+  const context = gradientCanvas.getContext("2d");
+  let gradient;
+  if (direction === "horizontal") {
+    gradientCanvas.width = 512;
+    gradientCanvas.height = 8;
+    gradient = context.createLinearGradient(0, 0, 512, 0);
+  } else if (direction === "diagonal") {
+    gradientCanvas.width = 512;
+    gradientCanvas.height = 512;
+    gradient = context.createLinearGradient(0, 0, 512, 512);
+  } else {
+    gradient = context.createLinearGradient(0, 0, 0, 512);
+  }
+  gradient.addColorStop(0, from);
+  gradient.addColorStop(1, to);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, gradientCanvas.width, gradientCanvas.height);
+
+  const texture = new THREE.CanvasTexture(gradientCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  if (backgroundGradientTexture) backgroundGradientTexture.dispose();
+  backgroundGradientTexture = texture;
+  backgroundGradientKey = key;
+  return texture;
+}
 
 function createSubtitleDisplay() {
   const subtitleCanvas = document.createElement("canvas");
@@ -201,6 +229,26 @@ let currentState = {
   time: 0
 };
 
+function createPhotonGlowTexture() {
+  const glowCanvas = document.createElement("canvas");
+  glowCanvas.width = 256;
+  glowCanvas.height = 256;
+  const context = glowCanvas.getContext("2d");
+  const gradient = context.createRadialGradient(128, 128, 8, 128, 128, 126);
+  gradient.addColorStop(0, "rgba(255, 255, 218, 0.98)");
+  gradient.addColorStop(0.16, "rgba(255, 239, 145, 0.78)");
+  gradient.addColorStop(0.42, "rgba(255, 202, 70, 0.34)");
+  gradient.addColorStop(0.72, "rgba(255, 174, 36, 0.10)");
+  gradient.addColorStop(1, "rgba(255, 160, 20, 0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 256, 256);
+  const texture = new THREE.CanvasTexture(glowCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+const photonGlowTexture = createPhotonGlowTexture();
+
 function createSymbolTexture(symbol, color) {
   const textureCanvas = document.createElement("canvas");
   textureCanvas.width = 256;
@@ -225,10 +273,9 @@ function createCharacter(model, objectId = model.id) {
   const geometry = model.geometry === "torusKnot"
     ? new THREE.TorusKnotGeometry(model.radius * 0.72, model.radius * 0.22, 128, 16, 2, 3)
     : new THREE.SphereGeometry(model.radius, 64, 48);
-  const material = new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshBasicMaterial({
     color: model.color,
-    roughness: 0.3,
-    metalness: 0.08
+    toneMapped: false
   });
 
   const sphere = new THREE.Mesh(geometry, material);
@@ -251,6 +298,24 @@ function createCharacter(model, objectId = model.id) {
   const group = new THREE.Group();
   group.userData.cameraRadius = model.radius * (model.geometry === "torusKnot" ? 1.15 : 1);
   group.add(sphere);
+
+  if (model.id === "photon") {
+    const glowMaterial = new THREE.SpriteMaterial({
+      map: photonGlowTexture,
+      color: 0xffd45c,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const glow = new THREE.Sprite(glowMaterial);
+    glow.scale.set(model.radius * 6.2, model.radius * 6.2, 1);
+    glow.position.set(0, 0, -model.radius * 0.18);
+    glow.renderOrder = -1;
+    group.add(glow);
+  }
 
   // Personagens começam ocultos e só aparecem após um comando CREATE.
   group.visible = false;
@@ -620,7 +685,21 @@ export const rendererAPI = {
       subtitleDisplay.sprite.visible = false;
     }
 
-    if (nextState.background) {
+    if (Object.prototype.hasOwnProperty.call(nextState, "backgroundGradient")) {
+      if (nextState.backgroundGradient) {
+        try {
+          scene.background = createBackgroundGradientTexture(nextState.backgroundGradient);
+        } catch (error) {
+          console.warn("Gradiente de fundo ignorado:", nextState.backgroundGradient, error);
+        }
+      } else if (nextState.background) {
+        try {
+          scene.background = new THREE.Color(nextState.background);
+        } catch (error) {
+          console.warn("Cor de fundo ignorada:", nextState.background, error);
+        }
+      }
+    } else if (nextState.background) {
       try {
         scene.background = new THREE.Color(nextState.background);
       } catch (error) {
