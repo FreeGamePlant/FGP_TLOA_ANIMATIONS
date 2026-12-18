@@ -39,7 +39,9 @@
     .editor-footer { min-height: 34px; padding: 7px 13px; display: flex; justify-content: space-between; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); font-size: 10px; }
     .viewport-tools { display: flex; align-items: center; gap: 7px; }
     .viewport { position: relative; flex: 1; min-height: 250px; overflow: hidden; display: grid; place-items: center; isolation: isolate; background: #070b12; padding: 12px; }
-    .scene-frame { position: relative; flex: none; overflow: hidden; isolation: isolate; border: 1px solid #42647c; border-radius: 3px; background: radial-gradient(ellipse at 50% 48%, #152d43 0%, #0a1422 42%, #070b12 78%); box-shadow: 0 12px 45px #0009, 0 0 24px #42d9ed18; }
+    .scene-frame { position: relative; flex: none; overflow: hidden; isolation: isolate; border: 1px solid #263b50; border-radius: 3px; background: #070b12; box-shadow: 0 12px 45px #0009, 0 0 24px #42d9ed18; }
+    #threeCanvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: 0; }
+    .viewport::before, .viewport::after { display: none; }
     .ratio-tools { display: flex; align-items: center; gap: 5px; }
     .ratio-btn { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #111b29; color: #9aabc0; font-size: 10px; font-weight: 800; }
     .ratio-btn.active { color: #06131a; border-color: var(--cyan); background: var(--cyan); }
