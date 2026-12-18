@@ -692,11 +692,11 @@ test("compila Master Flower como narrador virtual sem coordenadas", () => {
     'MasterFlower.ASK: "Olá! Quem é você?", 2',
     "CREATE.Photon.0.0.0",
     'Photon.ASK: "Sou um fóton!", 1.5',
-    "MasterFlower.PAUSA: 0.5',
+    'MasterFlower.PAUSA: 0.5',
     "SCENE.ENDREGION"
-  ].join("\\n"));
+  ].join("\n"));
 
-  assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\\n"));
+  assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\n"));
   assert.equal(result.commands.filter(command => command.type === "createNarrator").length, 1);
   const narratorAsk = result.commands.find(command => command.type === "ask" && command.narrator);
   assert.equal(narratorAsk.actorId, "master-flower");
@@ -705,7 +705,7 @@ test("compila Master Flower como narrador virtual sem coordenadas", () => {
 
 test("exige criar Master Flower antes da primeira fala e impede movimentos", () => {
   const missingCreate = compileFGPA('MasterFlower.ASK: "Olá!", 1');
-  const movement = compileFGPA(["CREATE.MasterFlower", "MasterFlower.MOV: 1.0.0"].join("\\n"));
+  const movement = compileFGPA(["CREATE.MasterFlower", "MasterFlower.MOV: 1.0.0"].join("\n"));
   assert.equal(missingCreate.valid, false);
   assert.match(missingCreate.errors[0].message, /Crie o narrador antes/);
   assert.equal(movement.valid, false);
@@ -725,7 +725,7 @@ test("runtime exibe fala do Master Flower sem torná-lo visível ou renderizáve
     "CREATE.MasterFlower",
     'MasterFlower.ASK: "Bem-vindo ao universo!", 2',
     "SCENE.ENDREGION"
-  ].join("\\n")));
+  ].join("\n")));
   runtime.renderAt(0.5);
   assert.equal(capturedState.characters["master-flower"].visible, false);
   assert.equal(capturedState.characters["master-flower"].narrator, true);
