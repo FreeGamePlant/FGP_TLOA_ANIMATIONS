@@ -52,15 +52,14 @@ rimLight.position.set(-4, -2, -3);
 scene.add(rimLight);
 
 const objects = new Map();
-const speechBubbles = new Map();
 const homePositions = {};
 
-function createSpeechBubble(speakerName, radius) {
-  const bubbleCanvas = document.createElement("canvas");
-  bubbleCanvas.width = 1024;
-  bubbleCanvas.height = 320;
-  const context = bubbleCanvas.getContext("2d");
-  const texture = new THREE.CanvasTexture(bubbleCanvas);
+function createSubtitleDisplay() {
+  const subtitleCanvas = document.createElement("canvas");
+  subtitleCanvas.width = 1600;
+  subtitleCanvas.height = 320;
+  const context = subtitleCanvas.getContext("2d");
+  const texture = new THREE.CanvasTexture(subtitleCanvas);
   texture.colorSpace = THREE.SRGBColorSpace;
 
   const material = new THREE.SpriteMaterial({
@@ -70,82 +69,109 @@ function createSpeechBubble(speakerName, radius) {
     depthWrite: false
   });
   const sprite = new THREE.Sprite(material);
-  sprite.position.set(0, radius + 0.82, 0);
-  sprite.scale.set(3.7, 1.16, 1);
-  sprite.renderOrder = 100;
+  sprite.renderOrder = 1001;
   sprite.visible = false;
 
-  return { speakerName, context, texture, sprite, lastText: null };
+  return { context, texture, sprite, lastKey: null };
 }
 
-function updateSpeechBubble(bubble, text) {
-  if (bubble.lastText === text) return;
+const subtitleDisplay = createSubtitleDisplay();
+camera.add(subtitleDisplay.sprite);
 
-  const context = bubble.context;
-  context.clearRect(0, 0, 1024, 320);
+function wrapSubtitleLine(context, text, maxWidth) {
+  const words = text.trim().split(/\\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
 
+  for (const word of words) {
+    const candidate = line ? line + " " + word : word;
+    if (context.measureText(candidate).width <= maxWidth) {
+      line = candidate;
+      continue;
+    }
+
+    if (line) lines.push(line);
+    line = "";
+
+    if (context.measureText(word).width <= maxWidth) {
+      line = word;
+    } else {
+      let fragment = "";
+      for (const character of word) {
+        if (fragment && context.measureText(fragment + character).width > maxWidth) {
+          lines.push(fragment);
+          fragment = character;
+        } else {
+          fragment += character;
+        }
+      }
+      line = fragment;
+    }
+  }
+
+  if (line) lines.push(line);
+  return lines;
+}
+
+function updateSubtitleDisplay(speakerName, text) {
+  const key = speakerName + "\\u0000" + text;
+  if (subtitleDisplay.lastKey === key) return;
+
+  const { context, texture } = subtitleDisplay;
+  context.clearRect(0, 0, 1600, 320);
+
+  // Faixa cinematográfica discreta: sem balão ou cauda apontando para o personagem.
+  const gradient = context.createLinearGradient(0, 0, 0, 320);
+  gradient.addColorStop(0, "rgba(5, 9, 17, 0.08)");
+  gradient.addColorStop(0.28, "rgba(5, 9, 17, 0.76)");
+  gradient.addColorStop(1, "rgba(5, 9, 17, 0.88)");
+  context.fillStyle = gradient;
   context.beginPath();
-  context.moveTo(42, 16);
-  context.lineTo(982, 16);
-  context.quadraticCurveTo(1008, 16, 1008, 42);
-  context.lineTo(1008, 278);
-  context.quadraticCurveTo(1008, 304, 982, 304);
-  context.lineTo(42, 304);
-  context.quadraticCurveTo(16, 304, 16, 278);
-  context.lineTo(16, 42);
-  context.quadraticCurveTo(16, 16, 42, 16);
-  context.closePath();
-  context.fillStyle = "rgba(7, 14, 27, 0.96)";
+  context.roundRect(18, 12, 1564, 296, 28);
   context.fill();
-  context.lineWidth = 5;
-  context.strokeStyle = "rgba(91, 218, 239, 0.96)";
-  context.stroke();
 
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillStyle = "#69e6f4";
-  context.font = "700 36px Arial, sans-serif";
-  context.fillText(bubble.speakerName, 512, 70, 900);
+  context.fillStyle = "#74e5f3";
+  context.font = "700 30px Arial, sans-serif";
+  context.shadowColor = "rgba(0, 0, 0, 0.8)";
+  context.shadowBlur = 8;
+  context.fillText(speakerName, 800, 66, 1450);
 
-  context.fillStyle = "#f2f7ff";
-  context.font = "600 44px Arial, sans-serif";
-  const words = String(text).replace(/\s+/g, " ").trim().split(" ");
-  const lines = [];
-  let currentLine = "";
-  let overflow = false;
+  context.fillStyle = "#ffffff";
+  context.font = "600 48px Arial, sans-serif";
+  context.lineWidth = 3;
+  context.strokeStyle = "rgba(0, 0, 0, 0.72)";
+  context.shadowBlur = 5;
 
-  for (const word of words) {
-    const candidate = currentLine ? currentLine + " " + word : word;
-    if (context.measureText(candidate).width <= 900) {
-      currentLine = candidate;
-    } else {
-      if (currentLine) lines.push(currentLine);
-      currentLine = word;
-      if (lines.length >= 3) {
-        overflow = true;
-        break;
-      }
-    }
+  const manualLines = String(text).replace(/\\r\\n?/g, "\\n").split("\\n");
+  let lines = [];
+  for (const manualLine of manualLines) {
+    const wrapped = wrapSubtitleLine(context, manualLine, 1450);
+    lines.push(...(wrapped.length ? wrapped : [""]));
   }
 
-  if (currentLine && lines.length < 3) lines.push(currentLine);
-  else if (currentLine) overflow = true;
-
-  if (overflow && lines.length) {
-    let lastLine = lines[lines.length - 1];
-    while (lastLine.length > 0 && context.measureText(lastLine + "…").width > 900) {
-      lastLine = lastLine.slice(0, -1);
+  const maxLines = 3;
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    let last = lines[maxLines - 1];
+    while (last && context.measureText(last + "…").width > 1450) {
+      last = last.slice(0, -1);
     }
-    lines[lines.length - 1] = lastLine + "…";
+    lines[maxLines - 1] = last + "…";
   }
 
-  const yPositions = lines.length === 1 ? [190]
-    : lines.length === 2 ? [164, 222]
-      : [142, 194, 246];
-  lines.forEach((line, index) => context.fillText(line, 512, yPositions[index], 900));
+  const lineHeight = 62;
+  const firstY = 174 - ((lines.length - 1) * lineHeight) / 2;
+  lines.forEach((line, index) => {
+    const y = firstY + index * lineHeight;
+    context.strokeText(line, 800, y, 1450);
+    context.fillText(line, 800, y, 1450);
+  });
 
-  bubble.lastText = text;
-  bubble.texture.needsUpdate = true;
+  context.shadowBlur = 0;
+  subtitleDisplay.lastKey = key;
+  texture.needsUpdate = true;
 }
 let hasScriptState = false;
 let exportMode = false;
@@ -307,6 +333,9 @@ function updateCameraOverlays() {
   transitionPlane.scale.set(visibleWidth * 1.02, visibleHeight * 1.02, 1);
   transitionPlane.position.set(0, 0, -distance);
 
+  subtitleDisplay.sprite.scale.set(visibleWidth * 0.92, visibleHeight * 0.235, 1);
+  subtitleDisplay.sprite.position.set(0, -visibleHeight * 0.345, -distance + 0.025);
+
   const barHeight = visibleHeight * 0.12;
   topBar.scale.set(visibleWidth * 1.02, barHeight, 1);
   bottomBar.scale.set(visibleWidth * 1.02, barHeight, 1);
@@ -364,10 +393,8 @@ export const rendererAPI = {
 
     for (const [id, object] of objects) {
       const characterState = nextState.characters?.[id];
-      const speechBubble = speechBubbles.get(id);
       if (!characterState) {
         object.visible = false;
-        if (speechBubble) speechBubble.sprite.visible = false;
         continue;
       }
 
@@ -376,15 +403,17 @@ export const rendererAPI = {
       object.scale.set(...characterState.scale);
       object.rotation.set(0, characterState.rotationY || 0, 0);
 
-      if (speechBubble) {
-        const speechText = characterState.speech?.text;
-        if (typeof speechText === "string" && speechText.length > 0) {
-          updateSpeechBubble(speechBubble, speechText);
-          speechBubble.sprite.visible = Boolean(characterState.visible);
-        } else {
-          speechBubble.sprite.visible = false;
-        }
-      }
+    }
+
+    const activeSpeech = Object.entries(nextState.characters || {})
+      .find(([, characterState]) => characterState.visible && typeof characterState.speech?.text === "string" && characterState.speech.text.length > 0);
+    if (activeSpeech) {
+      const [speakerId, characterState] = activeSpeech;
+      const speaker = CHARACTERS.find(model => model.id === speakerId);
+      updateSubtitleDisplay(speaker?.name || speakerId, characterState.speech.text);
+      subtitleDisplay.sprite.visible = true;
+    } else {
+      subtitleDisplay.sprite.visible = false;
     }
 
     if (nextState.background) {
@@ -452,4 +481,4 @@ canvas.addEventListener("wheel", event => {
   renderScene(currentState.time || 0);
 }, { passive: false });
 
-stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · 21 PERSONAGENS";
+stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · LEGENDAS ATIVAS · 21 PERSONAGENS";
