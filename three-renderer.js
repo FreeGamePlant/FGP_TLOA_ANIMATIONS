@@ -189,6 +189,9 @@ let currentState = {
   cameraFrame: null,
   cameraFollowBlend: 1,
   cameraFocusFrom: null,
+  cameraFocusFromFrame: null,
+  cameraFocusFromOrbitDegrees: 0,
+  cameraFocusFromFollow: false,
   cameraFocusBlend: 1,
   cameraFocusDistance: null,
   letterbox: false,
@@ -379,12 +382,6 @@ function renderScene(time = 0) {
   if (lookObject) target.copy(lookObject.position);
   else if (followObject) target.copy(followObject.position);
 
-  if (currentState.cameraFocusFrom && currentState.cameraFocusBlend < 1) {
-    const previousFocus = objects.get(currentState.cameraFocusFrom);
-    const from = previousFocus ? previousFocus.position : new THREE.Vector3(0, 0, 0);
-    target.lerpVectors(from, target, THREE.MathUtils.clamp(currentState.cameraFocusBlend, 0, 1));
-  }
-
   camera.fov = Number(currentState.cameraAngle) || 38;
   camera.updateProjectionMatrix();
 
@@ -392,17 +389,65 @@ function renderScene(time = 0) {
     ? new THREE.Vector3(...currentState.cameraPosition)
     : defaultCameraPosition.clone();
 
-  let cameraPosition = scriptedPosition.clone();
+  let focusOrigin = new THREE.Vector3(0, 0, 0);
+  let hasFocusOrigin = false;
+  if (Array.isArray(currentState.cameraFocusFromFrame) && currentState.cameraFocusFromFrame.length) {
+    const previousFrameObjects = currentState.cameraFocusFromFrame
+      .map(id => objects.get(id))
+      .filter(object => object && object.visible);
+    if (previousFrameObjects.length) {
+      previousFrameObjects.forEach(object => focusOrigin.add(object.position));
+      focusOrigin.multiplyScalar(1 / previousFrameObjects.length);
+      hasFocusOrigin = true;
+    }
+  }
+  if (!hasFocusOrigin && currentState.cameraFocusFrom) {
+    const previousFocus = objects.get(currentState.cameraFocusFrom);
+    if (previousFocus) {
+      focusOrigin.copy(previousFocus.position);
+      hasFocusOrigin = true;
+    }
+  }
+
+  const focusBlend = THREE.MathUtils.clamp(currentState.cameraFocusBlend ?? 1, 0, 1);
   let viewTarget = target.clone();
-  let offset = scriptedPosition.clone().sub(target);
+  if (currentState.cameraFocusFrom || currentState.cameraFocusFromFrame?.length) {
+    viewTarget.lerpVectors(focusOrigin, target, focusBlend);
+  }
+
+  let cameraPosition = scriptedPosition.clone();
+  let offset = currentState.cameraFocusFromFollow
+    ? scriptedPosition.clone()
+    : scriptedPosition.clone().sub(hasFocusOrigin ? focusOrigin : target);
 
   if (offset.lengthSq() < 0.0001) offset.copy(defaultCameraPosition);
 
   if (currentState.cameraZoom > 0) {
     offset.setLength(currentState.cameraZoom);
-  } else if (Number.isFinite(currentState.cameraFocusDistance) && currentState.cameraFocusBlend > 0) {
-    const focusBlend = THREE.MathUtils.clamp(currentState.cameraFocusBlend, 0, 1);
-    offset.setLength(THREE.MathUtils.lerp(offset.length(), currentState.cameraFocusDistance, focusBlend));
+  } else if (Array.isArray(currentState.cameraFocusFromFrame) && currentState.cameraFocusFromFrame.length) {
+    const previousFrameObjects = currentState.cameraFocusFromFrame
+      .map(id => objects.get(id))
+      .filter(object => object && object.visible);
+    if (previousFrameObjects.length) {
+      const center = new THREE.Vector3();
+      previousFrameObjects.forEach(object => center.add(object.position));
+      center.multiplyScalar(1 / previousFrameObjects.length);
+      const radius = previousFrameObjects.reduce((max, object) => {
+        const characterRadius = Number(object.userData.cameraRadius) || 0.5;
+        return Math.max(max, object.position.distanceTo(center) + characterRadius);
+      }, 0);
+      const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov * 0.5);
+      const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * Math.max(camera.aspect, 0.01));
+      const limitingHalfFov = Math.max(THREE.MathUtils.degToRad(3), Math.min(verticalHalfFov, horizontalHalfFov));
+      offset.setLength(Math.max(1.25, (radius / Math.sin(limitingHalfFov)) * 1.08));
+    }
+  }
+
+  if (currentState.cameraFocusFromOrbitDegrees) {
+    offset.applyAxisAngle(
+      new THREE.Vector3(0, 1, 0),
+      THREE.MathUtils.degToRad(currentState.cameraFocusFromOrbitDegrees)
+    );
   }
 
   offset.applyAxisAngle(
@@ -491,7 +536,11 @@ function renderScene(time = 0) {
   // DOLLY é sempre aplicado por último para nunca ser sobrescrito por FRAME.
   if (!followObject || currentState.cameraFrame?.targets?.length) {
     const finalOffset = cameraPosition.clone().sub(viewTarget);
-    const finalDistance = Math.max(0.75, finalOffset.length() + (currentState.cameraDolly || 0));
+    const frameProgress = currentState.cameraFrame
+      ? THREE.MathUtils.clamp(currentState.cameraFrame.progress || 0, 0, 1)
+      : 0;
+    const activeDolly = (currentState.cameraDolly || 0) * (1 - frameProgress);
+    const finalDistance = Math.max(0.75, finalOffset.length() + activeDolly);
     if (finalOffset.lengthSq() < 0.0001) finalOffset.set(0, 0, 1);
     finalOffset.setLength(finalDistance);
     cameraPosition.copy(viewTarget).add(finalOffset);
