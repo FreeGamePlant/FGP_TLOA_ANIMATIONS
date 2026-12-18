@@ -287,3 +287,50 @@ test("runtime executa a saída e entrada lateral do replacement Dir", () => {
   runtime.renderAt(1.8);
   assert.ok(Math.abs(capturedState.characters.neutron.position[0]) < 0.001);
 });
+
+
+test("compila instâncias independentes do mesmo tipo de personagem", () => {
+  const result = compileFGPA([
+    "SCENE.REGION",
+    "CREATE.Photon#1.-1.0.0",
+    "CREATE.Photon#2.1.0.0",
+    'Photon#1.ASK: "Fóton um!", 1',
+    'Photon#2.ASK: "Fóton dois!", 1',
+    "CREATE.QuarkUp#1.-1.0.0",
+    "CREATE.QuarkUp#2.1.0.0",
+    "CREATE.Neutrino#Novo.0.1.0",
+    'Neutrino#Novo.ASK: "Cheguei!", 1',
+    "SCENE.ENDREGION"
+  ].join("\n"));
+
+  assert.equal(result.valid, true);
+  assert.deepEqual(
+    result.commands.filter(command => command.type === "create").map(command => command.actorId),
+    ["photon#1", "photon#2", "quark-up#1", "quark-up#2", "neutrino#Novo"]
+  );
+  assert.deepEqual(
+    result.commands.filter(command => command.type === "ask").map(command => command.actorId),
+    ["photon#1", "photon#2", "neutrino#Novo"]
+  );
+});
+
+test("runtime mantém posições e falas independentes entre instâncias", () => {
+  let capturedState = null;
+  const renderer = {
+    getHomePositions() { return { photon: [0, 0, 0] }; },
+    applyState(state) { capturedState = state; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  runtime.load(compileFGPA([
+    "CREATE.Photon#1.-1.0.0",
+    "CREATE.Photon#2.1.0.0",
+    'Photon#1.ASK: "Primeiro!", 2',
+    'Photon#2.ASK: "Segundo!", 2'
+  ].join("\n")));
+  runtime.renderAt(0.5);
+  assert.deepEqual(capturedState.characters["photon#1"].position, [-1, 0, 0]);
+  assert.deepEqual(capturedState.characters["photon#2"].position, [1, 0, 0]);
+  assert.deepEqual(capturedState.characters["photon#1"].speech, { text: "Primeiro!" });
+  assert.equal(capturedState.characters["photon#2"].speech, null);
+});
