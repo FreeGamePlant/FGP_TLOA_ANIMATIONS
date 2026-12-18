@@ -137,6 +137,19 @@ export class FGPAnimRuntime {
         continue;
       }
 
+      if (command.type === "createNarrator") {
+        characters["master-flower"] = {
+          position: [0, 0, 0],
+          visible: false,
+          narrator: true,
+          speakerName: "Master Flower",
+          scale: [1, 1, 1],
+          rotationY: 0,
+          speech: null
+        };
+        continue;
+      }
+
       const actorKey = command.actorId || command.characterId;
       if (command.type === "create" && actorKey && !characters[actorKey]) {
         const basePosition = this.homePositions[command.characterId] || [0, 0, 0];
@@ -174,10 +187,13 @@ export class FGPAnimRuntime {
           if (!actor) break;
           const elapsed = time - command.start;
           if (elapsed >= 0 && elapsed < command.duration) {
-            const pulse = Math.sin(elapsed * Math.PI * 9);
-            const stretch = 0.11 * pulse;
-            actor.scale = [1 - stretch * 0.55, 1 + stretch, 1 - stretch * 0.55];
+            if (!actor.narrator) {
+              const pulse = Math.sin(elapsed * Math.PI * 9);
+              const stretch = 0.11 * pulse;
+              actor.scale = [1 - stretch * 0.55, 1 + stretch, 1 - stretch * 0.55];
+            }
             actor.speech = { text: command.text };
+            if (command.narrator) actor.speakerName = command.speakerName || "Master Flower";
           }
           break;
         }
