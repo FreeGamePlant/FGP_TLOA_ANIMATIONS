@@ -615,3 +615,38 @@ test("primeiro FOCUS herda a posição neutra sem inventar distância de zoom", 
   assert.equal(state.cameraFocusFrom, "__origin__");
   assert.equal(state.cameraFocusDistance, null);
 });
+
+
+test("compila gradiente de fundo vertical, horizontal e diagonal", () => {
+  for (const [line, direction] of [
+    ['BKG.GRADIENT: "#abfff9", "#152238"', "vertical"],
+    ['BKG.GRADIENT: "#fff2b2", "#e58b24", "horizontal"', "horizontal"],
+    ['BKG.GRADIENT: "white", "navy", "diagonal"', "diagonal"]
+  ]) {
+    const result = compileFGPA(["SCENE.REGION", line, "SCENE.ENDREGION"].join("\n"));
+    assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\n"));
+    const command = result.commands.find(item => item.type === "backgroundGradient");
+    assert.equal(command.gradient.direction, direction);
+  }
+});
+
+test("BKG.COLOR posterior substitui o gradiente no estado do runtime", () => {
+  let state = null;
+  const renderer = {
+    getHomePositions() { return {}; },
+    applyState(next) { state = next; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  const compiled = compileFGPA([
+    "SCENE.REGION",
+    'BKG.GRADIENT: "#abfff9", "#152238", "diagonal"',
+    'BKG.COLOR: "#ffffff"',
+    "SCENE.ENDREGION"
+  ].join("\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
+  runtime.load(compiled);
+  runtime.renderAt(compiled.duration);
+  assert.equal(state.background, "#ffffff");
+  assert.equal(state.backgroundGradient, null);
+});
