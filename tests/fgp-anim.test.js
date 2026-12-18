@@ -149,7 +149,7 @@ test("reconhece Neutrino e Anti-Neutrino", () => {
 });
 
 test("informa a linha de um personagem desconhecido", () => {
-  const result = compileFGPA("CREATE.Neutrino.0.0.0");
+  const result = compileFGPA("CREATE.Gluon.0.0.0");
   assert.equal(result.valid, false);
   assert.equal(result.errors[0].line, 1);
 });
