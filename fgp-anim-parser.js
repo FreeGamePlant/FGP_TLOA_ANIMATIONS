@@ -181,7 +181,7 @@ export function compileFGPA(source) {
     }
 
 
-    const cameraTransitionMatch = line.match(/^CAMERA\\.TRANSITION\\s*:\\s*["'](smooth|suave)["']\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    const cameraTransitionMatch = line.match(/^CAMERA\.TRANSITION\s*:\s*["'](smooth|suave)["']\s*,\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
     if (cameraTransitionMatch) {
       const duration = Number(cameraTransitionMatch[2]);
       if (duration <= 0) addIssue(errors, lineNumber, "CAMERA.TRANSITION precisa de uma duração maior que zero.");
@@ -189,7 +189,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const cameraDollyMatch = line.match(/^CAMERA\\.DOLLY\\.(IN|OUT)\\s*:\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    const cameraDollyMatch = line.match(/^CAMERA\.DOLLY\.(IN|OUT)\s*:\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))\s*,\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
     if (cameraDollyMatch) {
       const distance = Number(cameraDollyMatch[2]);
       const duration = Number(cameraDollyMatch[3]);
@@ -198,7 +198,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const cameraRotationMoveMatch = line.match(/^CAMERA\\.(PAN|TILT)\\s*:\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    const cameraRotationMoveMatch = line.match(/^CAMERA\.(PAN|TILT)\s*:\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))\s*,\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
     if (cameraRotationMoveMatch) {
       const angle = Number(cameraRotationMoveMatch[2]);
       const duration = Number(cameraRotationMoveMatch[3]);
@@ -207,7 +207,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const cameraOrbitMatch = line.match(/^CAMERA\\.ORBIT\\s*:\\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    const cameraOrbitMatch = line.match(/^CAMERA\.ORBIT\s*:\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\s*,\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))\s*,\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
     if (cameraOrbitMatch) {
       const [name, instance] = cameraOrbitMatch[1].split("#");
       const targetId = resolveCharacter(name);
@@ -220,7 +220,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const cameraFocusMatch = line.match(/^CAMERA\\.FOCUS\\s*:\\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)$/i);
+    const cameraFocusMatch = line.match(/^CAMERA\.FOCUS\s*:\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)$/i);
     if (cameraFocusMatch) {
       const [name, instance] = cameraFocusMatch[1].split("#");
       const targetId = resolveCharacter(name);
@@ -230,7 +230,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const cameraFollowTimedMatch = line.match(/^CAMERA\\.FOLLOW\\s*:\\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    const cameraFollowTimedMatch = line.match(/^CAMERA\.FOLLOW\s*:\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\s*,\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
     if (cameraFollowTimedMatch) {
       const [name, instance] = cameraFollowTimedMatch[1].split("#");
       const targetId = resolveCharacter(name);
@@ -242,7 +242,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const cameraFrameMatch = line.match(/^CAMERA\\.FRAME\\s*:\\s*(.+)$/i);
+    const cameraFrameMatch = line.match(/^CAMERA\.FRAME\s*:\s*(.+)$/i);
     if (cameraFrameMatch) {
       const parts = cameraFrameMatch[1].split(",").map(value => value.trim());
       const duration = Number(parts.pop());
@@ -377,7 +377,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const effectMatch = line.match(/^EFFECT\\.(LATTERBOX|LETTERBOX|CAMERASHAKE)\\.(INIT|EXIT)(?:\\s*:\\s*((-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))))?$/i);
+    const effectMatch = line.match(/^EFFECT\.(LATTERBOX|LETTERBOX|CAMERASHAKE)\.(INIT|EXIT)(?:\s*:\s*((-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))))?$/i);
     if (effectMatch) {
       const effectName = effectMatch[1].toUpperCase();
       const enabled = effectMatch[2].toUpperCase() === "INIT";
