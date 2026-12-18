@@ -178,7 +178,9 @@ function createSymbolTexture(symbol, color) {
 }
 
 function createCharacter(model) {
-  const geometry = new THREE.SphereGeometry(model.radius, 64, 48);
+  const geometry = model.geometry === "torusKnot"
+    ? new THREE.TorusKnotGeometry(model.radius * 0.72, model.radius * 0.22, 128, 16, 2, 3)
+    : new THREE.SphereGeometry(model.radius, 64, 48);
   const material = new THREE.MeshStandardMaterial({
     color: model.color,
     roughness: 0.3,
@@ -230,7 +232,15 @@ function arrangeCharacters(isPortrait) {
         "anti-quark-up": [1.35, -3.9, 0],
         "anti-quark-down": [2.25, -3.9, 0],
         neutrino: [-0.55, -4.9, 0],
-        "anti-neutrino": [0.55, -4.9, 0]
+        "anti-neutrino": [0.55, -4.9, 0],
+        "gluon-red-antigreen": [-1.35, -5.85, 0],
+        "gluon-red-antiblue": [-0.45, -5.85, 0],
+        "gluon-green-antired": [0.45, -5.85, 0],
+        "gluon-green-antiblue": [1.35, -5.85, 0],
+        "gluon-blue-antired": [-1.35, -6.75, 0],
+        "gluon-blue-antigreen": [-0.45, -6.75, 0],
+        "gluon-neutral-1": [0.45, -6.75, 0],
+        "gluon-neutral-2": [1.35, -6.75, 0]
       }
     : {
         proton: [-1.18, 0.15, 0],
@@ -245,7 +255,15 @@ function arrangeCharacters(isPortrait) {
         "anti-quark-up": [2.3, -3.6, 0],
         "anti-quark-down": [4.6, -3.6, 0],
         neutrino: [-1.15, -4.8, 0],
-        "anti-neutrino": [1.15, -4.8, 0]
+        "anti-neutrino": [1.15, -4.8, 0],
+        "gluon-red-antigreen": [-5.6, -5.35, 0],
+        "gluon-red-antiblue": [-3.9999999999999996, -5.35, 0],
+        "gluon-green-antired": [-2.3999999999999995, -5.35, 0],
+        "gluon-green-antiblue": [-0.7999999999999989, -5.35, 0],
+        "gluon-blue-antired": [0.8000000000000007, -5.35, 0],
+        "gluon-blue-antigreen": [2.4000000000000004, -5.35, 0],
+        "gluon-neutral-1": [4.000000000000002, -5.35, 0],
+        "gluon-neutral-2": [5.600000000000001, -5.35, 0]
       };
 
   for (const [id, position] of Object.entries(positions)) {
@@ -434,4 +452,4 @@ canvas.addEventListener("wheel", event => {
   renderScene(currentState.time || 0);
 }, { passive: false });
 
-stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · 13 PERSONAGENS";
+stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · 21 PERSONAGENS";
