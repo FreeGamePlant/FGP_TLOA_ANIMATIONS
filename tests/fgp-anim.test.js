@@ -732,3 +732,42 @@ test("runtime exibe fala do Master Flower sem torná-lo visível ou renderizáve
   assert.deepEqual(capturedState.characters["master-flower"].speech, { text: "Bem-vindo ao universo!" });
   assert.equal(capturedState.characters["master-flower"].speakerName, "Master Flower");
 });
+
+
+test("compila céu independente do chão e mantém aliases BKG", () => {
+  const result = compileFGPA([
+    "SCENE.REGION",
+    'SKY.GRADIENT: "#abfff9", "#d97706", "diagonal"',
+    'FLOOR.COLOR: "#d8c18a"',
+    'BKG.COLOR: "#ffffff"',
+    "SCENE.ENDREGION"
+  ].join("\\n"));
+  assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\\n"));
+  assert.ok(result.commands.some(command => command.type === "backgroundGradient"));
+  assert.ok(result.commands.some(command => command.type === "floorColor" && command.color === "#d8c18a"));
+  assert.ok(result.commands.some(command => command.type === "background" && command.color === "#ffffff"));
+});
+
+test("MOV gera salto com squash e stretch determinísticos para partículas", () => {
+  let state = null;
+  const renderer = {
+    getHomePositions() { return { proton: [0, 0, 0], photon: [1, 0, 0] }; },
+    applyState(next) { state = next; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  const compiled = compileFGPA([
+    "SCENE.REGION",
+    "CREATE.Proton.0.0.0",
+    "Proton.MOV: 2.0.0.0",
+    "CREATE.Photon.1.0.0",
+    "Photon.MOV: 3.0.0.0",
+    "SCENE.ENDREGION"
+  ].join("\\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\\n"));
+  runtime.load(compiled);
+  runtime.renderAt(0.375);
+  assert.ok(state.characters.proton.jumpHeight > 0.5);
+  assert.ok(state.characters.proton.jumpScale[1] > 1);
+  assert.equal(state.characters.photon.jumpHeight, undefined);
+});
