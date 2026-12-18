@@ -683,3 +683,120 @@ test("exportação MP4 não impõe limite artificial de 90 segundos e prioriza s
   assert.equal(VIDEO_EXPORT_SETTINGS.streamingPreferred, true);
   assert.equal(VIDEO_EXPORT_SETTINGS.fps, 30);
 });
+
+
+test("compila Master Flower como narrador virtual sem coordenadas", () => {
+  const result = compileFGPA([
+    "SCENE.REGION",
+    "CREATE.MasterFlower",
+    'MasterFlower.ASK: "Olá! Quem é você?", 2',
+    "CREATE.Photon.0.0.0",
+    'Photon.ASK: "Sou um fóton!", 1.5',
+    'MasterFlower.PAUSA: 0.5',
+    "SCENE.ENDREGION"
+  ].join("\n"));
+
+  assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\n"));
+  assert.equal(result.commands.filter(command => command.type === "createNarrator").length, 1);
+  const narratorAsk = result.commands.find(command => command.type === "ask" && command.narrator);
+  assert.equal(narratorAsk.actorId, "master-flower");
+  assert.equal(narratorAsk.speakerName, "Master Flower");
+});
+
+test("exige criar Master Flower antes da primeira fala e impede movimentos", () => {
+  const missingCreate = compileFGPA('MasterFlower.ASK: "Olá!", 1');
+  const movement = compileFGPA(["CREATE.MasterFlower", "MasterFlower.MOV: 1.0.0"].join("\n"));
+  assert.equal(missingCreate.valid, false);
+  assert.match(missingCreate.errors[0].message, /Crie o narrador antes/);
+  assert.equal(movement.valid, false);
+  assert.match(movement.errors[0].message, /narrador virtual/);
+});
+
+test("runtime exibe fala do Master Flower sem torná-lo visível ou renderizável", () => {
+  let capturedState = null;
+  const renderer = {
+    getHomePositions() { return { photon: [0, 0, 0] }; },
+    applyState(state) { capturedState = state; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  runtime.load(compileFGPA([
+    "SCENE.REGION",
+    "CREATE.MasterFlower",
+    'MasterFlower.ASK: "Bem-vindo ao universo!", 2',
+    "SCENE.ENDREGION"
+  ].join("\n")));
+  runtime.renderAt(0.5);
+  assert.equal(capturedState.characters["master-flower"].visible, false);
+  assert.equal(capturedState.characters["master-flower"].narrator, true);
+  assert.deepEqual(capturedState.characters["master-flower"].speech, { text: "Bem-vindo ao universo!" });
+  assert.equal(capturedState.characters["master-flower"].speakerName, "Master Flower");
+});
+
+
+test("compila céu independente do chão e mantém aliases BKG", () => {
+  const result = compileFGPA([
+    "SCENE.REGION",
+    'SKY.GRADIENT: "#abfff9", "#d97706", "diagonal"',
+    'FLOOR.COLOR: "#d8c18a"',
+    'BKG.COLOR: "#ffffff"',
+    "SCENE.ENDREGION"
+  ].join("\n"));
+  assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\n"));
+  assert.ok(result.commands.some(command => command.type === "backgroundGradient"));
+  assert.ok(result.commands.some(command => command.type === "floorColor" && command.color === "#d8c18a"));
+  assert.ok(result.commands.some(command => command.type === "background" && command.color === "#ffffff"));
+});
+
+test("MOV gera salto com squash e stretch determinísticos para partículas", () => {
+  let state = null;
+  const renderer = {
+    getHomePositions() { return { proton: [0, 0, 0], photon: [1, 0, 0] }; },
+    applyState(next) { state = next; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  const compiled = compileFGPA([
+    "SCENE.REGION",
+    "CREATE.Proton.0.0.0",
+    "Proton.MOV: 2.0.0.0",
+    "CREATE.Photon.1.0.0",
+    "Photon.MOV: 3.0.0.0",
+    "SCENE.ENDREGION"
+  ].join("\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
+  runtime.load(compiled);
+  runtime.renderAt(0.375);
+  assert.ok(state.characters.proton.jumpHeight > 0.5);
+  assert.ok(state.characters.proton.jumpScale[1] > 1);
+  assert.equal(state.characters.photon.jumpHeight, undefined);
+});
+
+
+test("Photon se desloca sem pulo e partículas retornam à escala normal após aterrissar", () => {
+  let state = null;
+  const renderer = {
+    getHomePositions() { return { proton: [0, 0, 0], photon: [1, 0, 0] }; },
+    applyState(next) { state = next; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  const compiled = compileFGPA([
+    "SCENE.REGION",
+    "CREATE.Proton.0.0.0",
+    "Proton.MOV: 2.0.0.0",
+    "CREATE.Photon.1.0.0",
+    "Photon.MOV: 3.0.0.0",
+    "SCENE.ENDREGION"
+  ].join("\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
+  runtime.load(compiled);
+  runtime.renderAt(0.375);
+  assert.ok(state.characters.proton.jumpHeight > 0.5);
+  runtime.renderAt(0.75);
+  assert.equal(state.characters.proton.jumpHeight, 0);
+  assert.deepEqual(state.characters.proton.jumpScale, [1, 1, 1]);
+  runtime.renderAt(1.125);
+  assert.equal(state.characters.photon.jumpHeight, 0);
+  assert.deepEqual(state.characters.photon.jumpScale, [1, 1, 1]);
+});

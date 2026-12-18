@@ -62,6 +62,17 @@ Os vinte e um personagens internos podem ser chamados pelos nomes aceitos abaixo
 | gluon-neutral-1 | GluonNeutral1 |
 | gluon-neutral-2 | GluonNeutral2 |
 
+### Narrador virtual — Master Flower
+
+Master Flower é um narrador que conversa com os personagens, mas não possui modelo 3D. Ele nunca aparece no Live Action nem no MP4, não ocupa posição no universo e não pode ser alvo de comandos de câmera. Sua fala aparece nas legendas com identificação própria.
+
+    CREATE.MasterFlower
+    MasterFlower.ASK: "Olá! Quem é você?", 2
+    Photon.ASK: "Sou um fóton!", 1.5
+    MasterFlower.PAUSA: 0.5
+
+Crie o narrador uma vez em cada região antes de usar `MasterFlower.ASK` ou `MasterFlower.PAUSA`. O narrador aceita apenas esses dois comandos; não recebe posição, movimento, escala, expressões ou enquadramento. Não é necessário cadastrar imagens ou modelos para ele.
+
 ### Instâncias de personagens
 
 É possível criar mais de um personagem do mesmo tipo na mesma cena usando um identificador após `#`. Cada instância tem posição, movimento, fala e visibilidade independentes:
@@ -98,14 +109,23 @@ Cada variante aceita os comandos normais de personagem, como ASK, PAUSA, MOV, OC
 
 ## Comandos reconhecidos
 
-### Cor e gradiente de fundo
+### Céu e chão
 
-    BKG.COLOR: "#070b12"
-    BKG.GRADIENT: "#abfff9", "#152238", "vertical"
+    SKY.COLOR: "#abfff9"
+    SKY.GRADIENT: "#abfff9", "#d97706", "diagonal"
+    FLOOR.COLOR: "#d8c18a"
 
-`BKG.COLOR` define uma cor sólida. `BKG.GRADIENT` recebe duas cores CSS (hexadecimal ou nome simples) e uma direção opcional: `vertical` (padrão), `horizontal` ou `diagonal`. A primeira cor é o início do gradiente e a segunda é o fim. Um `BKG.COLOR` posterior substitui o gradiente por uma cor sólida.
+`SKY.COLOR` define a cor sólida do céu e `SKY.GRADIENT` aceita duas cores CSS e uma direção opcional: `vertical` (padrão), `horizontal` ou `diagonal`. `FLOOR.COLOR` define separadamente a cor do plano horizontal do chão. Os comandos antigos `BKG.COLOR` e `BKG.GRADIENT` continuam funcionando como aliases do céu.
 
-O gradiente é gerado como uma textura 2D de fundo, sem adicionar luzes ou iluminação global ao mundo.
+O chão usa material sem iluminação de cena. As partículas (exceto Photon) recebem sombras ovais simuladas e suaves, que ficam menores e mais transparentes durante os pulos. O Photon flutua acima do chão, mantém seu halo e não projeta sombra.
+
+### Movimentação com salto
+
+    Proton.MOV: 2.0.0
+
+`MOV` continua recebendo as coordenadas finais X.Y.Z e mantendo a duração padrão de 0,75 segundo. Para partículas diferentes de Photon, o runtime cria automaticamente um salto com squash na saída e aterrissagem, stretch durante o voo e sombra dinâmica. A altura do salto é calculada pelo runtime e não exige parâmetros adicionais. Photon mantém seu movimento suave e sua flutuação própria, sem salto ou sombra.
+
+O movimento é calculado pelo tempo do roteiro, portanto o Live Action e a exportação MP4 usam a mesma animação determinística.
 
 ### Criar personagem
 
@@ -215,7 +235,7 @@ Ativa e desativa o tremor de câmera.
 - Cada comando deve ocupar sua própria linha.
 - Coordenadas usam três números separados por pontos: X.Y.Z.
 - O editor informa erros e avisos com o número da linha.
-- O comando CREATE é necessário para colocar um personagem na cena após o início de uma região.
+- O comando CREATE é necessário para colocar um personagem na cena após o início de uma região. `CREATE.MasterFlower` é uma exceção virtual: registra o narrador invisível sem coordenadas ou objeto 3D.
 - Instâncias adicionais usam `Personagem#id`; cada instância deve receber seu próprio CREATE antes dos comandos de ação.
 - Comandos desconhecidos ou argumentos inválidos impedem a execução.
 

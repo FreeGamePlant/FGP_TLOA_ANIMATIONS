@@ -10,7 +10,7 @@ if (!frame || !canvas) {
 }
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#070b12");
+scene.background = new THREE.Color("#abfff9");
 
 const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 200);
 scene.add(camera);
@@ -40,7 +40,39 @@ renderer.toneMappingExposure = 1.15;
 // Mundo sem iluminação global: os materiais não dependem de luzes da cena.
 
 const objects = new Map();
+const characterShadows = new Map();
 const homePositions = {};
+const FLOOR_Y = -1.55;
+const DEFAULT_FLOOR_COLOR = "#d8c18a";
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(2000, 2000),
+  new THREE.MeshBasicMaterial({ color: DEFAULT_FLOOR_COLOR, toneMapped: false, side: THREE.DoubleSide })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = FLOOR_Y;
+floor.renderOrder = 0;
+scene.add(floor);
+
+function createSoftShadowTexture() {
+  const shadowCanvas = document.createElement("canvas");
+  shadowCanvas.width = 128;
+  shadowCanvas.height = 128;
+  const context = shadowCanvas.getContext("2d");
+  const gradient = context.createRadialGradient(64, 64, 4, 64, 64, 62);
+  gradient.addColorStop(0, "rgba(20, 18, 15, 0.55)");
+  gradient.addColorStop(0.38, "rgba(20, 18, 15, 0.30)");
+  gradient.addColorStop(0.72, "rgba(20, 18, 15, 0.09)");
+  gradient.addColorStop(1, "rgba(20, 18, 15, 0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+  const texture = new THREE.CanvasTexture(shadowCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+const softShadowTexture = createSoftShadowTexture();
+const shadowGeometry = new THREE.PlaneGeometry(1, 1);
 
 let backgroundGradientTexture = null;
 let backgroundGradientKey = "";
@@ -160,7 +192,7 @@ function updateSubtitleDisplay(speakerName, text) {
 
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillStyle = "#74e5f3";
+  context.fillStyle = speakerName === "Master Flower" ? "#ffd47a" : "#74e5f3";
   context.font = "700 30px Arial, sans-serif";
   context.shadowColor = "rgba(0, 0, 0, 0.8)";
   context.shadowBlur = 8;
@@ -226,6 +258,7 @@ let currentState = {
   letterboxAmount: 0,
   cameraShake: false,
   transitionOpacity: 0,
+  floorColor: DEFAULT_FLOOR_COLOR,
   time: 0
 };
 
@@ -296,8 +329,28 @@ function createCharacter(model, objectId = model.id) {
   sphere.add(symbol);
 
   const group = new THREE.Group();
+  group.userData.characterId = model.id;
+  group.userData.radius = model.radius;
   group.userData.cameraRadius = model.radius * (model.geometry === "torusKnot" ? 1.15 : 1);
   group.add(sphere);
+
+  if (model.id !== "photon") {
+    const shadowMaterial = new THREE.MeshBasicMaterial({
+      map: softShadowTexture,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(0, FLOOR_Y + 0.012, 0);
+    shadow.scale.set(model.radius * 3.2, model.radius * 1.9, 1);
+    shadow.renderOrder = 1;
+    shadow.frustumCulled = false;
+    scene.add(shadow);
+    characterShadows.set(objectId, shadow);
+  }
 
   if (model.id === "photon") {
     const glowMaterial = new THREE.SpriteMaterial({
@@ -319,6 +372,7 @@ function createCharacter(model, objectId = model.id) {
 
   // Personagens começam ocultos e só aparecem após um comando CREATE.
   group.visible = false;
+  group.renderOrder = 2;
   scene.add(group);
   objects.set(objectId, group);
 }
@@ -664,25 +718,57 @@ export const rendererAPI = {
       }
       if (!object) continue;
       object.visible = Boolean(characterState.visible);
-      object.position.set(...characterState.position);
-      object.scale.set(...characterState.scale);
+      const [x, height, z] = characterState.position;
+      const radius = object.userData.radius || 0.5;
+      const isPhoton = object.userData.characterId === "photon";
+      const hover = isPhoton ? Math.sin((Number(nextState.time) || 0) * 2.4 + (id.length * 0.37)) * 0.12 : 0;
+      const jumpHeight = isPhoton ? 0 : (Number(characterState.jumpHeight) || 0);
+      object.position.set(x, FLOOR_Y + radius + height + (isPhoton ? 0.9 : 0) + jumpHeight + hover, z);
+
+      const jumpScale = Array.isArray(characterState.jumpScale) ? characterState.jumpScale : [1, 1, 1];
+      object.scale.set(
+        characterState.scale[0] * jumpScale[0],
+        characterState.scale[1] * jumpScale[1],
+        characterState.scale[2] * jumpScale[2]
+      );
       object.rotation.set(0, characterState.rotationY || 0, 0);
+
+      const shadow = characterShadows.get(id);
+      if (shadow) {
+        const jumpRatio = THREE.MathUtils.clamp(jumpHeight / 0.62, 0, 1);
+        shadow.position.set(x, FLOOR_Y + 0.012, z);
+        shadow.scale.set(radius * 3.2 * (1 - jumpRatio * 0.28), radius * 1.9 * (1 - jumpRatio * 0.22), 1);
+        shadow.material.opacity = 0.42 * (1 - jumpRatio * 0.58);
+        shadow.visible = Boolean(characterState.visible);
+      }
     }
     for (const [id, object] of objects) {
-      if (!states[id]) object.visible = false;
+      if (!states[id]) {
+        object.visible = false;
+        const shadow = characterShadows.get(id);
+        if (shadow) shadow.visible = false;
+      }
     }
 
     const activeSpeech = Object.entries(states)
-      .find(([, characterState]) => characterState.visible && typeof characterState.speech?.text === "string" && characterState.speech.text.length > 0);
+      .find(([, characterState]) => (characterState.visible || characterState.narrator) && typeof characterState.speech?.text === "string" && characterState.speech.text.length > 0);
     if (activeSpeech) {
       const [speakerId, characterState] = activeSpeech;
       const baseId = speakerId.split("#")[0];
       const speaker = CHARACTERS.find(model => model.id === baseId);
       const instanceLabel = speakerId.includes("#") ? " " + speakerId.split("#")[1] : "";
-      updateSubtitleDisplay((speaker?.name || baseId) + instanceLabel, characterState.speech.text);
+      updateSubtitleDisplay(characterState.speakerName || (speaker?.name || baseId) + instanceLabel, characterState.speech.text);
       subtitleDisplay.sprite.visible = true;
     } else {
       subtitleDisplay.sprite.visible = false;
+    }
+
+    if (nextState.floorColor) {
+      try {
+        floor.material.color.set(nextState.floorColor);
+      } catch (error) {
+        console.warn("Cor do chão ignorada:", nextState.floorColor, error);
+      }
     }
 
     if (Object.prototype.hasOwnProperty.call(nextState, "backgroundGradient")) {
@@ -738,4 +824,4 @@ resizeRenderer();
 canvas.style.cursor = "default";
 canvas.style.touchAction = "auto";
 
-stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · LEGENDAS ATIVAS · 21 PERSONAGENS";
+stateLabel.textContent = "● MUNDO 3D ATIVO · CÉU + CHÃO · SOMBRAS DINÂMICAS · 21 PERSONAGENS + NARRADOR VIRTUAL";

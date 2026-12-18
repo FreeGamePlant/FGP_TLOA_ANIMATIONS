@@ -57,6 +57,7 @@ export function compileFGPA(source) {
   let minimumTimelineEnd = 0;
   let lineNumber = 0;
   let insideRegion = false;
+  let narratorCreated = false;
   let pendingTransition = null;
   let cameraTransitionDuration = DEFAULT_CAMERA_TRANSITION_DURATION;
 
@@ -105,6 +106,7 @@ export function compileFGPA(source) {
         add("sceneStart");
       }
       insideRegion = true;
+      narratorCreated = false;
       continue;
     }
 
@@ -157,26 +159,38 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const backgroundMatch = line.match(/^BKG\.COLOR\s*:\s*(.+)$/i);
-    if (backgroundMatch) {
-      let color = backgroundMatch[1].trim().replace(/^["']|["']$/g, "");
-      if (!color || color.length > 64 || /[;{}]/.test(color)) {
-        addIssue(errors, lineNumber, "Cor de fundo inválida.");
-      } else {
-        add("background", { color });
-      }
+    const skyColorMatch = line.match(/^(?:SKY|BKG)\.COLOR\s*:\s*(.+)$/i);
+    if (skyColorMatch) {
+      const color = skyColorMatch[1].trim().replace(/^["']|["']$/g, "");
+      if (!color || color.length > 64 || /[;{}]/.test(color)) addIssue(errors, lineNumber, "Cor do céu inválida.");
+      else add("background", { color });
       continue;
     }
 
-    const backgroundGradientMatch = line.match(/^BKG\.GRADIENT\s*:\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["']\s*,\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["'](?:\s*,\s*["']?(vertical|horizontal|diagonal)["']?)?$/i);
-    if (backgroundGradientMatch) {
-      add("backgroundGradient", {
-        gradient: {
-          from: backgroundGradientMatch[1],
-          to: backgroundGradientMatch[2],
-          direction: (backgroundGradientMatch[3] || "vertical").toLowerCase()
-        }
-      });
+    const skyGradientMatch = line.match(/^(?:SKY|BKG)\.GRADIENT\s*:\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["']\s*,\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["'](?:\s*,\s*["']?(vertical|horizontal|diagonal)["']?)?$/i);
+    if (skyGradientMatch) {
+      add("backgroundGradient", { gradient: {
+        from: skyGradientMatch[1],
+        to: skyGradientMatch[2],
+        direction: (skyGradientMatch[3] || "vertical").toLowerCase()
+      }});
+      continue;
+    }
+
+    const floorColorMatch = line.match(/^FLOOR\.COLOR\s*:\s*(.+)$/i);
+    if (floorColorMatch) {
+      const color = floorColorMatch[1].trim().replace(/^["']|["']$/g, "");
+      if (!color || color.length > 64 || /[;{}]/.test(color)) addIssue(errors, lineNumber, "Cor do chão inválida.");
+      else add("floorColor", { color });
+      continue;
+    }
+
+    if (/^CREATE\.MasterFlower$/i.test(line)) {
+      if (narratorCreated) addIssue(errors, lineNumber, "Master Flower já foi criado nesta cena.");
+      else {
+        narratorCreated = true;
+        add("createNarrator", { characterId: "master-flower", actorId: "master-flower", speakerName: "Master Flower" });
+      }
       continue;
     }
 
@@ -300,13 +314,23 @@ export function compileFGPA(source) {
     const characterMatch = line.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\.(ASKING|ASK|PAUSA|MOV|OCULT|TOLOOK)\b\s*(?::\s*(.*))?$/i);
     if (characterMatch) {
       const [characterName, instanceId] = characterMatch[1].split("#");
-      const characterId = resolveCharacter(characterName);
-      const actorId = instanceId ? characterId + "#" + instanceId : characterId;
+      const isNarrator = normalizeCharacterName(characterName) === "masterflower";
+      const characterId = isNarrator ? "master-flower" : resolveCharacter(characterName);
+      const actorId = isNarrator ? "master-flower" : (instanceId ? characterId + "#" + instanceId : characterId);
       const action = characterMatch[2].toUpperCase();
       const argument = (characterMatch[3] || "").trim();
 
       if (!characterId) {
         addIssue(errors, lineNumber, "Personagem não cadastrado: " + characterMatch[1] + ".");
+        continue;
+      }
+
+      if (isNarrator && !narratorCreated) {
+        addIssue(errors, lineNumber, "Crie o narrador antes de usar suas falas: CREATE.MasterFlower.");
+        continue;
+      }
+      if (isNarrator && (instanceId || !["ASK", "PAUSA"].includes(action))) {
+        addIssue(errors, lineNumber, "Master Flower é um narrador virtual: aceita apenas ASK e PAUSA, sem instâncias ou movimentos.");
         continue;
       }
 
@@ -336,7 +360,7 @@ export function compileFGPA(source) {
         } else if (!Number.isFinite(duration) || duration <= 0) {
           addIssue(errors, lineNumber, "A duração de ASK precisa ser maior que zero, em segundos.");
         } else {
-          add("ask", { characterId, actorId, text }, duration);
+          add("ask", { characterId, actorId, text, narrator: isNarrator, speakerName: isNarrator ? "Master Flower" : null }, duration);
         }
         continue;
       }
