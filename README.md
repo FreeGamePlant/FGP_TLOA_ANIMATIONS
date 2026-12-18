@@ -39,10 +39,10 @@ Os modelos são cadastrados dentro do repositório. As pastas expressions estão
 Comandos reconhecidos nesta versão:
 
 - SCENE.REGION / SCENE.ENDREGION
-- SCENE.TRANSITION: "suave"
+- SCENE.TRANSITION: "suave" e SCENE.TRANSITION.Dir/Esc: "replacement"
 - BKG.COLOR
 - CREATE
-- ASKING / PAUSA
+- ASK / PAUSA
 - MOV
 - OCULT
 - TOLOOK
@@ -52,7 +52,7 @@ Comandos reconhecidos nesta versão:
 
 Consulte FGP_ANIM_LANGUAGE.md para exemplos, nomes aceitos, regras e padrões de duração.
 
-As durações iniciais internas são: MOV = 0,75 s; PAUSA sem valor = 0,5 s; transição suave = 0,8 s. O comando replacement permanece bloqueado até a direção Dir/Esc ser confirmada.
+As durações iniciais internas são: MOV = 0,75 s; PAUSA sem valor = 0,5 s; transição suave = 0,8 s; replacement = 0,8 s. ASK recebe o texto da fala e sua duração em segundos. Consulte FGP_ANIM_LANGUAGE.md para a gramática completa.
 
 ## Exportação MP4
 
@@ -77,7 +77,7 @@ O workflow Engine checks executa a verificação de sintaxe JavaScript no GitHub
 ## Limitações atuais
 
 - As expressões faciais ainda dependem das artes que serão adicionadas às pastas dos personagens.
-- ASKING usa Squash and Stretch como representação provisória; não há sincronização labial nesta versão.
+- ASK usa balões visuais com texto e Squash and Stretch como representação provisória; não há sincronização labial nem áudio nesta versão.
 - A sintaxe completa de posição/ângulo da câmera ainda poderá ser refinada.
-- A transição replacement, legendas e áudio ainda não foram concluídos.
+- Ainda não há comandos independentes de legendas ou sincronização de áudio.
 - A exportação MP4 ainda precisa ser validada em navegadores/dispositivos reais.
