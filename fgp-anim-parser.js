@@ -159,26 +159,29 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const backgroundMatch = line.match(/^BKG\.COLOR\s*:\s*(.+)$/i);
-    if (backgroundMatch) {
-      let color = backgroundMatch[1].trim().replace(/^["']|["']$/g, "");
-      if (!color || color.length > 64 || /[;{}]/.test(color)) {
-        addIssue(errors, lineNumber, "Cor de fundo inválida.");
-      } else {
-        add("background", { color });
-      }
+    const skyColorMatch = line.match(/^(?:SKY|BKG)\\.COLOR\\s*:\\s*(.+)$/i);
+    if (skyColorMatch) {
+      const color = skyColorMatch[1].trim().replace(/^["']|["']$/g, "");
+      if (!color || color.length > 64 || /[;{}]/.test(color)) addIssue(errors, lineNumber, "Cor do céu inválida.");
+      else add("background", { color });
       continue;
     }
 
-    const backgroundGradientMatch = line.match(/^BKG\.GRADIENT\s*:\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["']\s*,\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["'](?:\s*,\s*["']?(vertical|horizontal|diagonal)["']?)?$/i);
-    if (backgroundGradientMatch) {
-      add("backgroundGradient", {
-        gradient: {
-          from: backgroundGradientMatch[1],
-          to: backgroundGradientMatch[2],
-          direction: (backgroundGradientMatch[3] || "vertical").toLowerCase()
-        }
-      });
+    const skyGradientMatch = line.match(/^(?:SKY|BKG)\\.GRADIENT\\s*:\\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["']\\s*,\\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["'](?:\\s*,\\s*["']?(vertical|horizontal|diagonal)["']?)?$/i);
+    if (skyGradientMatch) {
+      add("backgroundGradient", { gradient: {
+        from: skyGradientMatch[1],
+        to: skyGradientMatch[2],
+        direction: (skyGradientMatch[3] || "vertical").toLowerCase()
+      }});
+      continue;
+    }
+
+    const floorColorMatch = line.match(/^FLOOR\\.COLOR\\s*:\\s*(.+)$/i);
+    if (floorColorMatch) {
+      const color = floorColorMatch[1].trim().replace(/^["']|["']$/g, "");
+      if (!color || color.length > 64 || /[;{}]/.test(color)) addIssue(errors, lineNumber, "Cor do chão inválida.");
+      else add("floorColor", { color });
       continue;
     }
 
