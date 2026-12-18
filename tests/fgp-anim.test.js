@@ -143,6 +143,39 @@ test("runtime envia o texto de ASK ao renderizador durante a fala", () => {
   assert.equal(capturedState.characters.proton.visible, true);
 });
 
+test("runtime executa a saída e entrada lateral do replacement Esc", () => {
+  let capturedState = null;
+  const renderer = {
+    getHomePositions() {
+      return { proton: [0, 0, 0], neutron: [1, 0, 0], electron: [-1, 0, 0], photon: [0, 1, 0] };
+    },
+    applyState(state) { capturedState = state; },
+    render() {}
+  };
+
+  const runtime = new FGPAnimRuntime(renderer);
+  runtime.load(compileFGPA([
+    "SCENE.REGION",
+    "CREATE.Proton.0.0.0",
+    "Proton.PAUSA: 1",
+    "SCENE.ENDREGION",
+    'SCENE.TRANSITION.Esc: "replacement"',
+    "SCENE.REGION",
+    "CREATE.Neutron.0.0.0",
+    "Neutron.PAUSA: 1",
+    "SCENE.ENDREGION"
+  ].join("\n")));
+
+  runtime.renderAt(1.2);
+  assert.ok(capturedState.characters.proton.position[0] < 0);
+
+  runtime.renderAt(1.6);
+  assert.ok(capturedState.characters.neutron.position[0] > 0);
+
+  runtime.renderAt(1.8);
+  assert.ok(Math.abs(capturedState.characters.neutron.position[0]) < 0.001);
+});
+
 test("runtime executa a saída e entrada lateral do replacement Dir", () => {
   let capturedState = null;
   const renderer = {
