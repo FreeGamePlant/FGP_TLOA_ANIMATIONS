@@ -817,7 +817,7 @@ test("usa chão branco e enquadramento inicial elevado para mostrar o plano", ()
     "SCENE.REGION",
     "CREATE.Photon.0.0.0",
     "SCENE.ENDREGION"
-  ].join("\\n")));
+  ].join("\n")));
   runtime.renderAt(0);
 
   assert.equal(state.floorColor, "#ffffff");
