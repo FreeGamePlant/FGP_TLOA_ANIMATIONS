@@ -57,6 +57,7 @@ export function compileFGPA(source) {
   let minimumTimelineEnd = 0;
   let lineNumber = 0;
   let insideRegion = false;
+  let narratorCreated = false;
   let pendingTransition = null;
   let cameraTransitionDuration = DEFAULT_CAMERA_TRANSITION_DURATION;
 
@@ -105,6 +106,7 @@ export function compileFGPA(source) {
         add("sceneStart");
       }
       insideRegion = true;
+      narratorCreated = false;
       continue;
     }
 
@@ -177,6 +179,15 @@ export function compileFGPA(source) {
           direction: (backgroundGradientMatch[3] || "vertical").toLowerCase()
         }
       });
+      continue;
+    }
+
+    if (/^CREATE\.MasterFlower$/i.test(line)) {
+      if (narratorCreated) addIssue(errors, lineNumber, "Master Flower já foi criado nesta cena.");
+      else {
+        narratorCreated = true;
+        add("createNarrator", { characterId: "master-flower", actorId: "master-flower", speakerName: "Master Flower" });
+      }
       continue;
     }
 
@@ -300,13 +311,23 @@ export function compileFGPA(source) {
     const characterMatch = line.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\.(ASKING|ASK|PAUSA|MOV|OCULT|TOLOOK)\b\s*(?::\s*(.*))?$/i);
     if (characterMatch) {
       const [characterName, instanceId] = characterMatch[1].split("#");
-      const characterId = resolveCharacter(characterName);
-      const actorId = instanceId ? characterId + "#" + instanceId : characterId;
+      const isNarrator = normalizeCharacterName(characterName) === "masterflower";
+      const characterId = isNarrator ? "master-flower" : resolveCharacter(characterName);
+      const actorId = isNarrator ? "master-flower" : (instanceId ? characterId + "#" + instanceId : characterId);
       const action = characterMatch[2].toUpperCase();
       const argument = (characterMatch[3] || "").trim();
 
       if (!characterId) {
         addIssue(errors, lineNumber, "Personagem não cadastrado: " + characterMatch[1] + ".");
+        continue;
+      }
+
+      if (isNarrator && !narratorCreated) {
+        addIssue(errors, lineNumber, "Crie o narrador antes de usar suas falas: CREATE.MasterFlower.");
+        continue;
+      }
+      if (isNarrator && (instanceId || !["ASK", "PAUSA"].includes(action))) {
+        addIssue(errors, lineNumber, "Master Flower é um narrador virtual: aceita apenas ASK e PAUSA, sem instâncias ou movimentos.");
         continue;
       }
 
@@ -336,7 +357,7 @@ export function compileFGPA(source) {
         } else if (!Number.isFinite(duration) || duration <= 0) {
           addIssue(errors, lineNumber, "A duração de ASK precisa ser maior que zero, em segundos.");
         } else {
-          add("ask", { characterId, actorId, text }, duration);
+          add("ask", { characterId, actorId, text, narrator: isNarrator, speakerName: isNarrator ? "Master Flower" : null }, duration);
         }
         continue;
       }
