@@ -51,6 +51,8 @@ Os quatro personagens internos podem ser chamados pelos nomes em inglês ou port
 | positron | Positron ou Pósitron |
 | anti-quark-up | AntiQuarkUp ou Anti-Quark Up |
 | anti-quark-down | AntiQuarkDown ou Anti-Quark Down |
+| neutrino | Neutrino |
+| anti-neutrino | AntiNeutrino ou Anti-Neutrino |
 
 ## Comandos reconhecidos
 
