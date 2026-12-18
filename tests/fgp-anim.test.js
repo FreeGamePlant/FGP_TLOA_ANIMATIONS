@@ -109,6 +109,24 @@ test("reconhece Quark Up e Quark Down pelos nomes curtos e completos", () => {
   );
 });
 
+test("reconhece partículas de antimatéria e antiquarks", () => {
+  const result = compileFGPA([
+    "SCENE.REGION",
+    "CREATE.AntiProton.-2.0.0",
+    "CREATE.AntiNeutron.-1.0.0",
+    "CREATE.Positron.0.0.0",
+    "CREATE.AntiQuarkUp.1.0.0",
+    "CREATE.AntiQuarkDown.2.0.0",
+    "SCENE.ENDREGION"
+  ].join("\n"));
+
+  assert.equal(result.valid, true);
+  assert.deepEqual(
+    result.commands.filter(command => command.type === "create").map(command => command.characterId),
+    ["anti-proton", "anti-neutron", "positron", "anti-quark-up", "anti-quark-down"]
+  );
+});
+
 test("informa a linha de um personagem desconhecido", () => {
   const result = compileFGPA("CREATE.Neutrino.0.0.0");
   assert.equal(result.valid, false);
