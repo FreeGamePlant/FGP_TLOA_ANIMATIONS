@@ -340,22 +340,28 @@ document.getElementById("exampleBtn").addEventListener("click", () => {
   currentProjectName = "tloa-example";
   fileName.textContent = "tloa-example.fgpa";
   editor.value = [
-    "// Exemplo inicial da linguagem FGP Anim",
+    "// Exemplo FGP Anim: ASK e transição replacement",
     "SCENE.REGION",
     "BKG.COLOR: \"#070b12\"",
     "CREATE.Proton.-1.0.0",
     "CREATE.Neutron.1.0.0",
     "Proton.TOLOOK: Neutron",
     "CAMERA.FOLLOW.Proton.POS.ANGLE:",
-    "Proton.ASKING: 2",
+    'Proton.ASK: "Olá, Nêutron!", 2',
     "Proton.PAUSA: 0.5",
     "Neutron.MOV: 1.8.0.0",
     "EFFECT.LATTERBOX.INIT",
-    "Proton.ASKING: 1",
+    'Neutron.ASK: "Estou chegando!", 1.5',
     "EFFECT.CAMERASHAKE.INIT",
     "Proton.PAUSA: 0.5",
     "EFFECT.CAMERASHAKE.EXIT",
     "EFFECT.LATTERBOX.EXIT",
+    "SCENE.ENDREGION",
+    'SCENE.TRANSITION.Dir: "replacement"',
+    "SCENE.REGION",
+    "BKG.COLOR: \"#182235\"",
+    "CREATE.Electron.0.0.0",
+    'Electron.ASK: "Cheguei pela esquerda!", 2',
     "SCENE.ENDREGION"
   ].join("\n");
   updateEditorInfo();
