@@ -49,7 +49,7 @@ Os vinte e um modelos são cadastrados dentro do repositório. As pastas express
 - Reprodução, parada, início/fim e busca pela timeline.
 - Proporções 16:9 e 9:16.
 - Câmera 3D controlável por arraste e zoom pela roda/gesto.
-- Mensagens de erro e avisos de sintaxe por linha.
+- Mensagens de erro e avisos de sintaxe por linha.\n- Legendas integradas ao renderizador 3D, visíveis também na exportação MP4, com quebra automática e manual de linha.
 
 ## Linguagem FGP Anim — implementação inicial
 
@@ -94,7 +94,7 @@ O workflow Engine checks executa a verificação de sintaxe JavaScript no GitHub
 ## Limitações atuais
 
 - As expressões faciais ainda dependem das artes que serão adicionadas às pastas dos personagens.
-- ASK usa balões visuais com texto e Squash and Stretch como representação provisória; não há sincronização labial nem áudio nesta versão.
+- ASK exibe legendas cinematográficas na parte inferior, com quebra automática e manual de linha, sem balões de fala. Squash and Stretch continua como representação provisória da fala; não há sincronização labial nem áudio nesta versão.
 - A sintaxe completa de posição/ângulo da câmera ainda poderá ser refinada.
 - Ainda não há comandos independentes de legendas ou sincronização de áudio.
 - A exportação MP4 ainda precisa ser validada em navegadores/dispositivos reais.
