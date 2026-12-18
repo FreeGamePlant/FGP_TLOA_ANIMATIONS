@@ -182,7 +182,16 @@ let currentState = {
   cameraRotation: null,
   cameraAngle: 38,
   cameraZoom: null,
+  cameraDolly: 0,
+  cameraPan: 0,
+  cameraTilt: 0,
+  cameraOrbit: null,
+  cameraFrame: null,
+  cameraFollowBlend: 1,
+  cameraFocusFrom: null,
+  cameraFocusBlend: 1,
   letterbox: false,
+  letterboxAmount: 0,
   cameraShake: false,
   transitionOpacity: 0,
   time: 0
@@ -339,11 +348,13 @@ function updateCameraOverlays() {
   subtitleDisplay.sprite.scale.set(visibleWidth * 0.92, visibleHeight * 0.235, 1);
   subtitleDisplay.sprite.position.set(0, -visibleHeight * 0.345, -distance + 0.025);
 
-  const barHeight = visibleHeight * 0.12;
+  const barFraction = THREE.MathUtils.clamp(Number(currentState.letterboxAmount) || 0, 0, 0.45);
+  const barHeight = visibleHeight * barFraction;
   topBar.scale.set(visibleWidth * 1.02, barHeight, 1);
   bottomBar.scale.set(visibleWidth * 1.02, barHeight, 1);
-  topBar.position.set(0, visibleHeight * 0.44, -distance + 0.01);
-  bottomBar.position.set(0, -visibleHeight * 0.44, -distance + 0.01);
+  const barCenter = visibleHeight * (0.5 - barFraction / 2);
+  topBar.position.set(0, barCenter, -distance + 0.01);
+  bottomBar.position.set(0, -barCenter, -distance + 0.01);
 }
 
 function resizeRenderer() {
@@ -362,24 +373,60 @@ function renderScene(time = 0) {
   const followObject = currentState.cameraFollow ? objects.get(currentState.cameraFollow) : null;
   const lookObject = currentState.cameraLookAt ? objects.get(currentState.cameraLookAt) : null;
   const target = new THREE.Vector3(0, 0, 0);
-  if (followObject) target.copy(followObject.position);
-  else if (lookObject) target.copy(lookObject.position);
+  if (lookObject) target.copy(lookObject.position);
+  else if (followObject) target.copy(followObject.position);
+
+  if (currentState.cameraFocusFrom && currentState.cameraFocusBlend < 1) {
+    const previousFocus = objects.get(currentState.cameraFocusFrom);
+    const from = previousFocus ? previousFocus.position : new THREE.Vector3(0, 0, 0);
+    target.lerpVectors(from, target, THREE.MathUtils.clamp(currentState.cameraFocusBlend, 0, 1));
+  }
 
   camera.fov = Number(currentState.cameraAngle) || 38;
   camera.updateProjectionMatrix();
-  const scriptedPosition = Array.isArray(currentState.cameraPosition)
-    ? new THREE.Vector3(...currentState.cameraPosition)
-    : defaultCameraPosition.clone();
+  const scriptedPosition = Array.isArray(currentState.cameraPosition) ? new THREE.Vector3(...currentState.cameraPosition) : defaultCameraPosition.clone();
+  let offset = scriptedPosition.clone().sub(target);
 
   if (followObject) {
-    const offset = scriptedPosition.clone();
-    if (currentState.cameraZoom > 0) offset.setLength(currentState.cameraZoom);
-    camera.position.copy(target).add(offset);
+    const followOffset = scriptedPosition.clone();
+    if (currentState.cameraZoom > 0) followOffset.setLength(currentState.cameraZoom);
+    const followedPosition = followObject.position.clone().add(followOffset);
+    const blend = THREE.MathUtils.clamp(currentState.cameraFollowBlend ?? 1, 0, 1);
+    camera.position.copy(scriptedPosition.lerp(followedPosition, blend));
   } else {
-    camera.position.copy(scriptedPosition);
-    if (currentState.cameraZoom > 0) {
+    if (currentState.cameraZoom > 0) offset.setLength(currentState.cameraZoom);
+    if (offset.lengthSq() < 0.0001) offset.set(0, 0, 9.5);
+    offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad((currentState.cameraPan || 0) + (currentState.cameraOrbit?.degrees || 0)));
+    const right = new THREE.Vector3(0, 1, 0).cross(offset).normalize();
+    if (right.lengthSq() > 0.0001) offset.applyAxisAngle(right, THREE.MathUtils.degToRad(-(currentState.cameraTilt || 0)));
+    offset.setLength(Math.max(0.5, offset.length() + (currentState.cameraDolly || 0)));
+    camera.position.copy(target).add(offset);
+  }
+
+  if (currentState.cameraOrbit?.actorId) {
+    const orbitTarget = objects.get(currentState.cameraOrbit.actorId);
+    if (orbitTarget) {
+      const orbitCenter = orbitTarget.position;
+      const orbitOffset = camera.position.clone().sub(orbitCenter);
+      orbitOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(currentState.cameraOrbit.degrees || 0));
+      camera.position.copy(orbitCenter).add(orbitOffset);
+      target.copy(orbitCenter);
+    }
+  }
+
+  if (currentState.cameraFrame?.targets?.length) {
+    const framed = currentState.cameraFrame.targets.map(id => objects.get(id)).filter(Boolean);
+    if (framed.length) {
+      const center = new THREE.Vector3();
+      framed.forEach(object => center.add(object.position));
+      center.multiplyScalar(1 / framed.length);
+      const radius = framed.reduce((max, object) => Math.max(max, object.position.distanceTo(center)), 0) + 0.8;
+      const distance = Math.max(5, radius / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 1.65);
       const direction = camera.position.clone().sub(target).normalize();
-      camera.position.copy(target).add(direction.multiplyScalar(currentState.cameraZoom));
+      const desiredPosition = center.clone().add(direction.multiplyScalar(distance));
+      const progress = THREE.MathUtils.clamp(currentState.cameraFrame.progress || 0, 0, 1);
+      camera.position.lerp(desiredPosition, progress);
+      target.lerp(center, progress);
     }
   }
 
@@ -395,8 +442,10 @@ function renderScene(time = 0) {
   } else camera.lookAt(target);
 
   transitionPlane.material.opacity = THREE.MathUtils.clamp(currentState.transitionOpacity || 0, 0, 1);
-  topBar.visible = Boolean(currentState.letterbox);
-  bottomBar.visible = Boolean(currentState.letterbox);
+  const showLetterbox = Boolean(currentState.letterbox) && Number(currentState.letterboxAmount) > 0;
+  topBar.visible = showLetterbox;
+  bottomBar.visible = showLetterbox;
+  updateCameraOverlays();
   renderer.render(scene, camera);
 }
 
