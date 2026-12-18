@@ -669,8 +669,8 @@ test("FOCUS, LOOKAT e FOLLOW preservam a referência de distância criada por FR
     "CAMERA.FOCUS: Photon#2",
     "CAMERA.LOOKAT: Photon",
     "CAMERA.FOLLOW: Photon#2, 1"
-  ].join("\\n"));
-  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\\n"));
+  ].join("\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
   runtime.load(compiled);
   runtime.renderAt(compiled.duration);
   assert.deepEqual(state.cameraFocusFromFrame, ["photon", "photon#2"]);
