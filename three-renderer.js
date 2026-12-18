@@ -13,6 +13,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color("#070b12");
 
 const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 200);
+scene.add(camera);
 const cameraTarget = new THREE.Vector3(0, 0, 0);
 const spherical = new THREE.Spherical(9.5, Math.PI / 2, 0);
 
