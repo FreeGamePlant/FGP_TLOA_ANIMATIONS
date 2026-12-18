@@ -350,3 +350,52 @@ test("o roteiro FGPA do Episódio 001 compila sem erros", () => {
   assert.ok(result.commands.some(command => command.actorId === "photon#2"));
   assert.ok(result.commands.some(command => command.actorId === "neutrino#Novo"));
 });
+
+
+test("compila os comandos programáveis de câmera e instâncias", () => {
+  const result = compileFGPA([
+    "CAMERA.POS: 0.0.0.10",
+    "CAMERA.ROT: 0.0.0",
+    "CAMERA.ANGLE: 50",
+    "CREATE.Photon.0.0.0",
+    "CREATE.Photon#2.2.0.0",
+    "CAMERA.FOLLOW.Photon",
+    "CAMERA.LOOKAT: Photon#2",
+    "CAMERA.ZOOM: 6",
+    "CAMERA.MOV: 0.0.2.8"
+  ].join("\n"));
+  assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\n"));
+  assert.deepEqual(result.commands.find(command => command.type === "cameraPosition").vector, [0, 0, 10]);
+  assert.deepEqual(result.commands.find(command => command.type === "cameraRotation").vector, [0, 0, 0]);
+  assert.equal(result.commands.find(command => command.type === "cameraAngle").value, 50);
+  assert.equal(result.commands.find(command => command.type === "cameraFollow").actorId, "photon");
+  assert.equal(result.commands.find(command => command.type === "cameraLookAt").actorId, "photon#2");
+  assert.equal(result.commands.find(command => command.type === "cameraZoom").value, 6);
+  assert.deepEqual(result.commands.find(command => command.type === "cameraMove").vector, [0, 2, 8]);
+});
+
+test("runtime envia estado completo de câmera ao renderizador", () => {
+  let capturedState = null;
+  const renderer = {
+    getHomePositions() { return { photon: [0, 0, 0] }; },
+    applyState(state) { capturedState = state; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  runtime.load(compileFGPA([
+    "CAMERA.POS: 0.0.0.10",
+    "CAMERA.ROT: 0.0.0",
+    "CAMERA.ANGLE: 50",
+    "CAMERA.FOLLOW.Photon",
+    "CAMERA.LOOKAT: Photon",
+    "CAMERA.ZOOM: 6",
+    "CAMERA.MOV: 0.0.2.8"
+  ].join("\n")));
+  runtime.renderAt(0.75);
+  assert.deepEqual(capturedState.cameraPosition, [0, 2, 8]);
+  assert.deepEqual(capturedState.cameraRotation, [0, 0, 0]);
+  assert.equal(capturedState.cameraAngle, 50);
+  assert.equal(capturedState.cameraFollow, "photon");
+  assert.equal(capturedState.cameraLookAt, "photon");
+  assert.equal(capturedState.cameraZoom, 6);
+});
