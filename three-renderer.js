@@ -500,7 +500,9 @@ function renderScene(time = 0) {
     followOffset.setLength(followDistance);
     const followedPosition = followObject.position.clone().add(followOffset);
     const blend = THREE.MathUtils.clamp(currentState.cameraFollowBlend ?? 1, 0, 1);
-    const previousShotPosition = viewTarget.clone().add(offset);
+    const previousShotOffset = offset.clone();
+    previousShotOffset.setLength(Math.max(0.75, previousShotOffset.length() + (currentState.cameraDolly || 0)));
+    const previousShotPosition = viewTarget.clone().add(previousShotOffset);
     cameraPosition.copy(previousShotPosition.lerp(followedPosition, blend));
   } else {
     cameraPosition.copy(viewTarget).add(offset);
@@ -545,7 +547,8 @@ function renderScene(time = 0) {
     const frameProgress = currentState.cameraFrame
       ? THREE.MathUtils.clamp(currentState.cameraFrame.progress || 0, 0, 1)
       : 0;
-    const activeDolly = (currentState.cameraDolly || 0) * (1 - frameProgress);
+    const activeDolly = (currentState.cameraDolly || 0) +
+      (currentState.cameraFrame ? (currentState.cameraFrame.fromDolly || 0) * (1 - frameProgress) : 0);
     const finalDistance = Math.max(0.75, finalOffset.length() + activeDolly);
     if (finalOffset.lengthSq() < 0.0001) finalOffset.set(0, 0, 1);
     finalOffset.setLength(finalDistance);
