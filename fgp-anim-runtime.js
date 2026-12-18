@@ -193,7 +193,7 @@ export class FGPAnimRuntime {
           break;
 
         case "cameraFollow":
-          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
           cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
@@ -207,7 +207,7 @@ export class FGPAnimRuntime {
           break;
 
         case "cameraFollowTimed":
-          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
           cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
@@ -221,7 +221,7 @@ export class FGPAnimRuntime {
           break;
 
         case "cameraFocus":
-          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
           cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
@@ -250,7 +250,7 @@ export class FGPAnimRuntime {
           break;
 
         case "cameraOrbit":
-          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
           cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
@@ -279,7 +279,7 @@ export class FGPAnimRuntime {
           break;
 
         case "cameraLookAt":
-          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
           cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
