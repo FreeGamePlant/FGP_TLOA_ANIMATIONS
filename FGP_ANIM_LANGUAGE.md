@@ -46,6 +46,11 @@ Os quatro personagens internos podem ser chamados pelos nomes em inglês ou port
 | photon | Photon ou Fóton |
 | quark-up | QuarkUp, Quark-Up ou Up |
 | quark-down | QuarkDown, Quark-Down ou Down |
+| anti-proton | AntiProton ou Anti-Próton |
+| anti-neutron | AntiNeutron ou Anti-Nêutron |
+| positron | Positron ou Pósitron |
+| anti-quark-up | AntiQuarkUp ou Anti-Quark Up |
+| anti-quark-down | AntiQuarkDown ou Anti-Quark Down |
 
 ## Comandos reconhecidos
 
