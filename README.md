@@ -41,7 +41,7 @@ Engine de animação da série TLOA, desenvolvida pela Free Game Plant.
 | Glúon Neutro 1 | Laço energético | g₇ |
 | Glúon Neutro 2 | Laço energético | g₈ |
 
-Os vinte e um modelos são cadastrados dentro do repositório. As pastas expressions estão preparadas para receber as artes fornecidas pelo criador; a Engine não gera rostos automaticamente.
+Os vinte e um modelos visuais são cadastrados dentro do repositório. Master Flower é um narrador virtual adicional: não possui modelo, não aparece na cena 3D e suas falas são exibidas nas legendas. As pastas expressions estão preparadas para receber as artes fornecidas pelo criador; a Engine não gera rostos automaticamente.
 
 ## Interface
 
@@ -59,8 +59,8 @@ Comandos reconhecidos nesta versão:
 - SCENE.REGION / SCENE.ENDREGION
 - SCENE.TRANSITION: "suave" e SCENE.TRANSITION.Dir/Esc: "replacement"
 - BKG.COLOR
-- CREATE (inclui instâncias independentes com `Personagem#id`)
-- ASK / PAUSA
+- CREATE (inclui instâncias independentes com `Personagem#id` e `CREATE.MasterFlower` para o narrador invisível)
+- ASK / PAUSA (inclui `MasterFlower.ASK` e `MasterFlower.PAUSA`)
 - MOV
 - OCULT
 - TOLOOK
