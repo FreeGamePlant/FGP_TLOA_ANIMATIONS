@@ -159,7 +159,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const skyColorMatch = line.match(/^(?:SKY|BKG)\\.COLOR\\s*:\\s*(.+)$/i);
+    const skyColorMatch = line.match(/^(?:SKY|BKG)\.COLOR\s*:\s*(.+)$/i);
     if (skyColorMatch) {
       const color = skyColorMatch[1].trim().replace(/^["']|["']$/g, "");
       if (!color || color.length > 64 || /[;{}]/.test(color)) addIssue(errors, lineNumber, "Cor do céu inválida.");
@@ -167,7 +167,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const skyGradientMatch = line.match(/^(?:SKY|BKG)\\.GRADIENT\\s*:\\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["']\\s*,\\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["'](?:\\s*,\\s*["']?(vertical|horizontal|diagonal)["']?)?$/i);
+    const skyGradientMatch = line.match(/^(?:SKY|BKG)\.GRADIENT\s*:\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["']\s*,\s*["'](#[0-9a-fA-F]{3,8}|[a-zA-Z]+)["'](?:\s*,\s*["']?(vertical|horizontal|diagonal)["']?)?$/i);
     if (skyGradientMatch) {
       add("backgroundGradient", { gradient: {
         from: skyGradientMatch[1],
@@ -177,7 +177,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const floorColorMatch = line.match(/^FLOOR\\.COLOR\\s*:\\s*(.+)$/i);
+    const floorColorMatch = line.match(/^FLOOR\.COLOR\s*:\s*(.+)$/i);
     if (floorColorMatch) {
       const color = floorColorMatch[1].trim().replace(/^["']|["']$/g, "");
       if (!color || color.length > 64 || /[;{}]/.test(color)) addIssue(errors, lineNumber, "Cor do chão inválida.");
