@@ -390,13 +390,17 @@ function renderScene(time = 0) {
   if (followObject) {
     const followOffset = scriptedPosition.clone();
     if (currentState.cameraZoom > 0) followOffset.setLength(currentState.cameraZoom);
+    followOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(currentState.cameraPan || 0));
+    const followRight = new THREE.Vector3(0, 1, 0).cross(followOffset).normalize();
+    if (followRight.lengthSq() > 0.0001) followOffset.applyAxisAngle(followRight, THREE.MathUtils.degToRad(-(currentState.cameraTilt || 0)));
+    followOffset.setLength(Math.max(0.5, followOffset.length() + (currentState.cameraDolly || 0)));
     const followedPosition = followObject.position.clone().add(followOffset);
     const blend = THREE.MathUtils.clamp(currentState.cameraFollowBlend ?? 1, 0, 1);
     camera.position.copy(scriptedPosition.lerp(followedPosition, blend));
   } else {
     if (currentState.cameraZoom > 0) offset.setLength(currentState.cameraZoom);
     if (offset.lengthSq() < 0.0001) offset.set(0, 0, 9.5);
-    offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad((currentState.cameraPan || 0) + (currentState.cameraOrbit?.degrees || 0)));
+    offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(currentState.cameraPan || 0));
     const right = new THREE.Vector3(0, 1, 0).cross(offset).normalize();
     if (right.lengthSq() > 0.0001) offset.applyAxisAngle(right, THREE.MathUtils.degToRad(-(currentState.cameraTilt || 0)));
     offset.setLength(Math.max(0.5, offset.length() + (currentState.cameraDolly || 0)));
