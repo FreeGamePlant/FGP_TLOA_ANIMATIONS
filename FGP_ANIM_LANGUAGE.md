@@ -21,7 +21,18 @@ Uma transição suave deve ser declarada entre duas regiões:
 
 A transição suave usa uma duração inicial de 0,8 segundo e troca o conteúdo no ponto central do fade.
 
-A transição replacement ainda não é executada. A direção Dir/Esc precisa ser confirmada antes de fechar essa sintaxe.
+A transição replacement também dura 0,8 segundo. A cena antiga sai lateralmente na primeira metade; no ponto central, a nova região começa e seus personagens entram pelo lado oposto, terminando nas coordenadas definidas em CREATE.
+
+    SCENE.TRANSITION.Dir: "replacement"
+    SCENE.REGION
+    ...
+
+    SCENE.TRANSITION.Esc: "replacement"
+    SCENE.REGION
+    ...
+
+- Dir: personagens da região antiga saem pela direita; personagens da nova região entram pela esquerda.
+- Esc: personagens da região antiga saem pela esquerda; personagens da nova região entram pela direita.
 
 ## Personagens
 
@@ -48,11 +59,13 @@ Aceita valores de cor CSS que o renderizador Three.js consiga interpretar.
 
 Cria e posiciona o personagem nas coordenadas X, Y e Z.
 
-### Fala / ASKING
+### Fala (ASK)
 
-    Proton.ASKING: 2
+    Proton.ASK: "Olá, pessoal!", 3
 
-Mantém a animação de fala pelo tempo informado. Enquanto os desenhos de boca ainda não foram adicionados, o personagem usa Squash and Stretch como representação visual provisória.
+O primeiro parâmetro é o texto da fala, entre aspas. O segundo é a duração em segundos, obrigatória e maior que zero. Durante esse intervalo, a Engine exibe um balão com o nome do personagem e o texto, além de usar Squash and Stretch como animação provisória de fala enquanto as artes faciais não forem adicionadas.
+
+Aspas duplas e sequências de escape válidas em JSON são aceitas no texto. O comando antigo ASKING não é mais reconhecido.
 
 ### Pausa
 
@@ -118,12 +131,12 @@ Algumas durações são padrões internos enquanto a gramática não recebe par�
 | MOV | 0,75 s |
 | PAUSA sem duração | 0,5 s |
 | SCENE.TRANSITION: "suave" | 0,8 s |
+| SCENE.TRANSITION.Dir/Esc: "replacement" | 0,8 s |
 
 Esses padrões estão centralizados em fgp-anim-parser.js e podem ser alterados sem modificar o restante do runtime.
 
 ## Ainda não fechado
 
-- Sintaxe e direção exata de SCENE.TRANSITION com replacement.
 - Parâmetros configuráveis de posição e ângulo da câmera.
 - Frames de rosto/expressão. Eles serão carregados quando os designs forem adicionados às pastas dos personagens.
-- Sintaxe de legendas e sincronização de áudio.
+- Comandos independentes de legendas e sincronização de áudio. O texto de ASK já aparece em balões visuais, mas ainda não há faixa de áudio.
