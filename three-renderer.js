@@ -473,40 +473,29 @@ function renderScene(time = 0) {
   }
 
   if (followObject) {
-    const followOffset = scriptedPosition.clone();
-    if (currentState.cameraZoom > 0) followOffset.setLength(currentState.cameraZoom);
-    followOffset.applyAxisAngle(
-      new THREE.Vector3(0, 1, 0),
-      THREE.MathUtils.degToRad(currentState.cameraPan || 0)
-    );
-    const followRight = new THREE.Vector3(0, 1, 0).cross(followOffset).normalize();
-    if (followRight.lengthSq() > 0.0001) {
-      followOffset.applyAxisAngle(
-        followRight,
-        THREE.MathUtils.degToRad(-(currentState.cameraTilt || 0))
-      );
-    }
-    if (currentState.cameraOrbit?.actorId) {
+    // Reuse o vetor da tomada anterior sem reaplicar zoom, dolly ou orientação.
+    const followOffset = hasFocusOrigin ? offset.clone() : scriptedPosition.clone();
+    if (!hasFocusOrigin) {
+      if (currentState.cameraZoom > 0) followOffset.setLength(currentState.cameraZoom);
       followOffset.applyAxisAngle(
         new THREE.Vector3(0, 1, 0),
-        THREE.MathUtils.degToRad(currentState.cameraOrbit.degrees || 0)
+        THREE.MathUtils.degToRad(currentState.cameraPan || 0)
       );
-    }
-    if (currentState.cameraFocusFromOrbitDegrees) {
-      followOffset.applyAxisAngle(
-        new THREE.Vector3(0, 1, 0),
-        THREE.MathUtils.degToRad(currentState.cameraFocusFromOrbitDegrees)
-      );
+      const followRight = new THREE.Vector3(0, 1, 0).cross(followOffset).normalize();
+      if (followRight.lengthSq() > 0.0001) {
+        followOffset.applyAxisAngle(
+          followRight,
+          THREE.MathUtils.degToRad(-(currentState.cameraTilt || 0))
+        );
+      }
     }
     const followDistance = Math.max(0.75, followOffset.length() + (currentState.cameraDolly || 0));
     followOffset.setLength(followDistance);
     const followedPosition = followObject.position.clone().add(followOffset);
     const blend = THREE.MathUtils.clamp(currentState.cameraFollowBlend ?? 1, 0, 1);
-    const previousShotOffset = offset.clone();
-    previousShotOffset.setLength(Math.max(0.75, previousShotOffset.length() + (currentState.cameraDolly || 0)));
-    const previousShotPosition = (hasFocusOrigin ? focusOrigin : viewTarget)
-      .clone()
-      .add(previousShotOffset);
+    const previousShotPosition = hasFocusOrigin
+      ? focusOrigin.clone().add(offset).add(offset.clone().normalize().multiplyScalar(currentState.cameraDolly || 0))
+      : scriptedPosition.clone();
     cameraPosition.copy(previousShotPosition.lerp(followedPosition, blend));
   } else {
     cameraPosition.copy(viewTarget).add(offset);
