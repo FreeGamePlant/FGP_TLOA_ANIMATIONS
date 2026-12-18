@@ -181,10 +181,11 @@ A posição padrão é `0.0.9.5` (X.Y.Z), com campo de visão de 38 graus. Com F
 - PAN/TILT: gira a câmera horizontal ou verticalmente pelo ângulo indicado.
 - ORBIT: circula ao redor do personagem pelo ângulo indicado.
 - FOCUS: direciona o olhar da câmera ao personagem; não aplica desfoque óptico.
-- FOLLOW: passa a acompanhar o personagem durante a duração indicada.
-- FRAME: enquadra automaticamente um ou mais personagens durante a duração indicada. O cálculo considera o tamanho dos modelos, o campo de visão vertical e a proporção real do vídeo (incluindo 9:16 e 16:9). Movimentos Dolly executados depois do FRAME são aplicados sobre o enquadramento, sem serem anulados.
-- FOCUS: além de apontar para o personagem, aproxima gradualmente a câmera até uma distância cinematográfica padrão de 5,2 unidades, respeitando um ZOOM explícito quando definido.
+- FOLLOW: passa a acompanhar o personagem durante a duração indicada, preservando o enquadramento e a distância da tomada de origem quando houver uma tomada anterior.
+- FRAME: enquadra automaticamente um ou mais personagens durante a duração indicada. O cálculo considera o tamanho dos modelos, o campo de visão vertical e a proporção real do vídeo (incluindo 9:16 e 16:9). A composição parte da tomada anterior, evitando retornar à posição padrão. Movimentos Dolly em andamento são incorporados à transição e não causam salto.
+- FOCUS: troca o alvo da câmera com transição suave, preservando a distância, o ZOOM, o DOLLY e a orientação da tomada anterior. FOCUS não aplica zoom automático nem reinicia a câmera.
 - Uma nova posição CAMERA.POS inicia uma tomada limpa: cancela follow, orbit, frame, dolly, pan, tilt e zoom anteriores.
+- FOCUS, LOOKAT, FOLLOW, ORBIT e FRAME herdam a composição anterior quando possível. Trocar o personagem em foco não deve reiniciar o zoom nem afastar a câmera.
 - TRANSITION: define a duração padrão das próximas transições suaves de foco. O padrão é 0,8 segundo.
 
 Ângulos em graus e durações em segundos. Instâncias como Photon#2 são aceitas.
