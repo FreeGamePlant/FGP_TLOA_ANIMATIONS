@@ -203,7 +203,7 @@ function createSymbolTexture(symbol, color) {
   return texture;
 }
 
-function createCharacter(model) {
+function createCharacter(model, objectId = model.id) {
   const geometry = model.geometry === "torusKnot"
     ? new THREE.TorusKnotGeometry(model.radius * 0.72, model.radius * 0.22, 128, 16, 2, 3)
     : new THREE.SphereGeometry(model.radius, 64, 48);
@@ -217,6 +217,7 @@ function createCharacter(model) {
   sphere.castShadow = false;
   sphere.receiveShadow = false;
   sphere.userData.characterId = model.id;
+  sphere.userData.instanceId = objectId;
 
   const symbolMaterial = new THREE.SpriteMaterial({
     map: createSymbolTexture(model.symbol, model.symbolColor),
@@ -235,7 +236,7 @@ function createCharacter(model) {
   // Personagens começam ocultos e só aparecem após um comando CREATE.
   group.visible = false;
   scene.add(group);
-  objects.set(model.id, group);
+  objects.set(objectId, group);
 }
 
 CHARACTERS.forEach(createCharacter);
@@ -388,26 +389,35 @@ export const rendererAPI = {
     hasScriptState = true;
     currentState = { ...currentState, ...nextState };
 
-    for (const [id, object] of objects) {
-      const characterState = nextState.characters?.[id];
-      if (!characterState) {
-        object.visible = false;
-        continue;
+    const states = nextState.characters || {};
+    for (const [id, characterState] of Object.entries(states)) {
+      let object = objects.get(id);
+      if (!object) {
+        const baseId = id.split("#")[0];
+        const model = CHARACTERS.find(item => item.id === baseId);
+        if (model) {
+          createCharacter(model, id);
+          object = objects.get(id);
+        }
       }
-
+      if (!object) continue;
       object.visible = Boolean(characterState.visible);
       object.position.set(...characterState.position);
       object.scale.set(...characterState.scale);
       object.rotation.set(0, characterState.rotationY || 0, 0);
-
+    }
+    for (const [id, object] of objects) {
+      if (!states[id]) object.visible = false;
     }
 
-    const activeSpeech = Object.entries(nextState.characters || {})
+    const activeSpeech = Object.entries(states)
       .find(([, characterState]) => characterState.visible && typeof characterState.speech?.text === "string" && characterState.speech.text.length > 0);
     if (activeSpeech) {
       const [speakerId, characterState] = activeSpeech;
-      const speaker = CHARACTERS.find(model => model.id === speakerId);
-      updateSubtitleDisplay(speaker?.name || speakerId, characterState.speech.text);
+      const baseId = speakerId.split("#")[0];
+      const speaker = CHARACTERS.find(model => model.id === baseId);
+      const instanceLabel = speakerId.includes("#") ? " " + speakerId.split("#")[1] : "";
+      updateSubtitleDisplay((speaker?.name || baseId) + instanceLabel, characterState.speech.text);
       subtitleDisplay.sprite.visible = true;
     } else {
       subtitleDisplay.sprite.visible = false;
