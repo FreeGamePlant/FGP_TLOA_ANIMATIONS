@@ -1,0 +1,129 @@
+# Linguagem FGP Anim — sintaxe inicial
+
+Este documento descreve somente os comandos reconhecidos pelo interpretador atual da TLOA ATOM ANIMATIONS.
+
+## Estrutura de regiões
+
+Cada cena pode ser delimitada por:
+
+    SCENE.REGION
+    ...
+    SCENE.ENDREGION
+
+Ao iniciar uma região, o estado dos personagens é reiniciado e a região passa a definir a nova cena.
+
+Uma transição suave deve ser declarada entre duas regiões:
+
+    SCENE.TRANSITION: "suave"
+    SCENE.REGION
+    ...
+    SCENE.ENDREGION
+
+A transição suave usa uma duração inicial de 0,8 segundo e troca o conteúdo no ponto central do fade.
+
+A transição replacement ainda não é executada. A direção Dir/Esc precisa ser confirmada antes de fechar essa sintaxe.
+
+## Personagens
+
+Os quatro personagens internos podem ser chamados pelos nomes em inglês ou português:
+
+| ID | Nome aceito |
+|---|---|
+| proton | Proton ou Próton |
+| neutron | Neutron ou Nêutron |
+| electron | Electron ou Elétron |
+| photon | Photon ou Fóton |
+
+## Comandos reconhecidos
+
+### Cor de fundo
+
+    BKG.COLOR: "#070b12"
+
+Aceita valores de cor CSS que o renderizador Three.js consiga interpretar.
+
+### Criar personagem
+
+    CREATE.Proton.-1.0.0
+
+Cria e posiciona o personagem nas coordenadas X, Y e Z.
+
+### Fala / ASKING
+
+    Proton.ASKING: 2
+
+Mantém a animação de fala pelo tempo informado. Enquanto os desenhos de boca ainda não foram adicionados, o personagem usa Squash and Stretch como representação visual provisória.
+
+### Pausa
+
+    Proton.PAUSA: 0.5
+    Proton.PAUSA:
+
+A duração é opcional. Quando omitida, o interpretador usa 0,5 segundo e emite um aviso.
+
+### Movimento
+
+    Proton.MOV: 1.8.0.0
+
+Move o personagem até a posição X, Y e Z. Como a sintaxe atual não informa duração, o motor usa uma interpolação inicial de 0,75 segundo.
+
+### Ocultar
+
+    Proton.OCULT
+
+Oculta o personagem.
+
+### Olhar para outro personagem
+
+    Proton.TOLOOK: Neutron
+
+Orienta o personagem para o outro personagem no eixo horizontal.
+
+### Câmera seguindo personagem
+
+    CAMERA.FOLLOW.Proton.POS.ANGLE:
+
+Faz a câmera acompanhar o personagem indicado. A posição e o ângulo iniciais são controlados pela câmera 3D; o usuário também pode orbitar com arraste e aproximar/afastar com a roda ou gesto equivalente.
+
+### Letterbox
+
+    EFFECT.LATTERBOX.INIT
+    EFFECT.LATTERBOX.EXIT
+
+Ativa e desativa as barras cinematográficas.
+
+### Tremor de câmera
+
+    EFFECT.CAMERASHAKE.INIT
+    EFFECT.CAMERASHAKE.EXIT
+
+Ativa e desativa o tremor de câmera.
+
+## Regras gerais
+
+- Os comandos não diferenciam maiúsculas de minúsculas.
+- Linhas iniciadas com // são comentários.
+- Cada comando deve ocupar sua própria linha.
+- Coordenadas usam três números separados por pontos: X.Y.Z.
+- O editor informa erros e avisos com o número da linha.
+- O comando CREATE é necessário para colocar um personagem na cena após o início de uma região.
+- Comandos desconhecidos ou argumentos inválidos impedem a execução.
+
+## Comportamentos iniciais do motor
+
+Algumas durações são padrões internos enquanto a gramática não recebe parâmetros adicionais:
+
+| Ação | Padrão atual |
+|---|---:|
+| MOV | 0,75 s |
+| PAUSA sem duração | 0,5 s |
+| SCENE.TRANSITION: "suave" | 0,8 s |
+
+Esses padrões estão centralizados em fgp-anim-parser.js e podem ser alterados sem modificar o restante do runtime.
+
+## Ainda não fechado
+
+- Sintaxe e direção exata de SCENE.TRANSITION com replacement.
+- Parâmetros configuráveis de posição e ângulo da câmera.
+- Frames de rosto/expressão. Eles serão carregados quando os designs forem adicionados às pastas dos personagens.
+- Sintaxe de legendas e sincronização de áudio.
