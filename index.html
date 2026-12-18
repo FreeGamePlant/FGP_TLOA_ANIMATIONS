@@ -17,9 +17,9 @@
     <div class="top-actions">
       <button class="btn" id="importBtn">↥ Importar .FGPA</button>
       <button class="btn" id="saveBtn">↓ Exportar .FGPA</button>
-      <button class="btn export" id="mp4Btn" title="A exportação MP4 será conectada ao renderizador da Engine">▶ Exportar MP4</button>
+      <button class="btn export" id="mp4Btn" title="Renderizar a animação em MP4">▶ Exportar MP4</button>
     </div>
-    <input id="fileInput" type="file" accept=".fgpa,application/json">
+    <input id="fileInput" type="file" accept=".fgpa,application/json,text/plain">
   </header>
 
   <main class="workspace">
@@ -30,43 +30,60 @@
       </div>
       <div class="toolbar">
         <button class="btn" id="clearBtn">Limpar</button>
+        <button class="btn" id="validateBtn">✓ Validar</button>
         <button class="btn" id="exampleBtn">Carregar exemplo</button>
         <span class="file-label" id="fileName">untitled.fgpa</span>
       </div>
       <div class="editor-wrap">
         <div class="gutter" id="lineNumbers">1</div>
-        <textarea id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código" placeholder="// Escreva aqui seu script FGP Anim...&#10;// A linguagem da Engine será definida durante o desenvolvimento."></textarea>
+        <textarea id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código FGP Anim" placeholder="// Escreva seu script FGP Anim aqui...&#10;// Use Ctrl + Enter para executar."></textarea>
       </div>
       <div class="editor-footer"><span id="lineInfo">Ln 1, Col 1</span><span id="charCount">0 caracteres</span></div>
+      <div class="editor-diagnostics" id="diagnostics" aria-live="polite">
+        <span class="diagnostic-muted">Os avisos de sintaxe aparecerão aqui.</span>
+      </div>
     </section>
 
     <section class="panel preview-panel">
       <div class="panel-head">
         <div class="panel-title"><span class="dot" style="background:var(--green)"></span> LIVE ACTION</div>
-        <div class="viewport-tools"><div class="ratio-tools" aria-label="Proporção da tela"><button class="ratio-btn active" data-ratio="16:9" id="ratio169" aria-pressed="true">16:9</button><button class="ratio-btn" data-ratio="9:16" id="ratio916" aria-pressed="false">9:16</button></div><button class="btn" id="fullscreenBtn" title="Tela cheia">⛶</button></div>
+        <div class="viewport-tools">
+          <div class="ratio-tools" aria-label="Proporção da tela">
+            <button class="ratio-btn active" data-ratio="16:9" id="ratio169" aria-pressed="true">16:9</button>
+            <button class="ratio-btn" data-ratio="9:16" id="ratio916" aria-pressed="false">9:16</button>
+          </div>
+          <button class="btn" id="fullscreenBtn" title="Tela cheia">⛶</button>
+        </div>
       </div>
       <div class="viewport" id="viewport">
         <div class="scene-frame" id="sceneFrame">
           <canvas id="threeCanvas" aria-label="Visualização 3D dos quatro personagens"></canvas>
-          <div class="scene-state" id="sceneState">● AGUARDANDO SCRIPT</div>
+          <div class="scene-state" id="sceneState">● INICIANDO RENDERIZADOR 3D</div>
           <div class="scene-caption">TLOA ATOM ANIMATIONS · 3D VIEWPORT</div>
         </div>
       </div>
       <div class="transport">
-        <button class="btn" id="toStartBtn" title="Início">|◀</button>
-        <button class="btn primary" id="playBtn" title="Reproduzir">▶</button>
-        <button class="btn" id="stopBtn" title="Parar">■</button>
-        <button class="btn" id="toEndBtn" title="Fim">▶|</button>
+        <button class="btn" id="toStartBtn" title="Ir ao início" aria-label="Ir ao início">|◀</button>
+        <button class="btn primary" id="playBtn" title="Executar" aria-label="Executar">▶</button>
+        <button class="btn" id="stopBtn" title="Parar e voltar ao início" aria-label="Parar">■</button>
+        <button class="btn" id="toEndBtn" title="Ir ao fim" aria-label="Ir ao fim">▶|</button>
       </div>
       <div class="timeline">
         <div class="timeline-top"><span>TIMELINE</span><span id="timeLabel">00:00 / 00:00</span></div>
-        <div class="track"><div class="track-fill" id="trackFill"></div><div class="playhead" id="playhead"></div></div>
+        <div class="track" id="timelineTrack" role="slider" tabindex="0" aria-label="Posição da timeline" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+          <div class="track-fill" id="trackFill"></div>
+          <div class="playhead" id="playhead"></div>
+        </div>
       </div>
     </section>
   </main>
   <footer class="statusbar">
-    <div class="status-left"><span class="status-ok">● ENGINE ONLINE</span><span>3D WORKSPACE</span><span id="statusMessage">Pronto para receber código</span></div>
-    <span>FGP ENGINE · INITIAL INTERFACE</span>
+    <div class="status-left">
+      <span class="status-ok" id="engineStatus">● ENGINE STARTING</span>
+      <span>3D WORKSPACE</span>
+      <span id="statusMessage">Preparando a Engine...</span>
+    </div>
+    <span>FGP ENGINE · FGP ANIM RUNTIME</span>
   </footer>
 </div>
 <script type="module" src="./index.js"></script>
