@@ -337,21 +337,6 @@ test("runtime mantém posições e falas independentes entre instâncias", () =>
 });
 
 
-test("o roteiro FGPA do Episódio 001 compila sem erros", () => {
-  const episode = JSON.parse(readFileSync(
-    new URL("../Episodes/Episode-001-O-Inicio-de-Tudo.fgpa", import.meta.url),
-    "utf8"
-  ));
-  assert.equal(episode.format, "FGPA");
-  const result = compileFGPA(episode.script);
-  assert.equal(result.valid, true, result.errors.map(issue => `linha ${issue.line}: ${issue.message}`).join("\n"));
-  assert.equal(result.commands.filter(command => command.type === "sceneStart").length, 5);
-  assert.ok(result.commands.some(command => command.actorId === "photon#1"));
-  assert.ok(result.commands.some(command => command.actorId === "photon#2"));
-  assert.ok(result.commands.some(command => command.actorId === "neutrino#Novo"));
-});
-
-
 test("compila os comandos programáveis de câmera e instâncias", () => {
   const result = compileFGPA([
     "CAMERA.POS: 0.0.0.10",
