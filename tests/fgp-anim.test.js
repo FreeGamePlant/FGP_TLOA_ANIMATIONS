@@ -127,6 +127,27 @@ test("reconhece partículas de antimatéria e antiquarks", () => {
   );
 });
 
+test("reconhece Neutrino e Anti-Neutrino", () => {
+  const result = compileFGPA([
+    "SCENE.REGION",
+    "CREATE.Neutrino.-1.0.0",
+    "CREATE.AntiNeutrino.1.0.0",
+    'Neutrino.ASK: "Sou o Neutrino!", 1',
+    'Anti-Neutrino.ASK: "Sou o Anti-Neutrino!", 1',
+    "SCENE.ENDREGION"
+  ].join("\n"));
+
+  assert.equal(result.valid, true);
+  assert.deepEqual(
+    result.commands.filter(command => command.type === "create").map(command => command.characterId),
+    ["neutrino", "anti-neutrino"]
+  );
+  assert.deepEqual(
+    result.commands.filter(command => command.type === "ask").map(command => command.characterId),
+    ["neutrino", "anti-neutrino"]
+  );
+});
+
 test("informa a linha de um personagem desconhecido", () => {
   const result = compileFGPA("CREATE.Neutrino.0.0.0");
   assert.equal(result.valid, false);
