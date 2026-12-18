@@ -420,4 +420,4 @@ canvas.addEventListener("wheel", event => {
   renderScene(currentState.time || 0);
 }, { passive: false });
 
-stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · 4 PERSONAGENS";
+stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · 6 PERSONAGENS";
