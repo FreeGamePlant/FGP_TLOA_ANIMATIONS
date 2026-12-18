@@ -109,14 +109,23 @@ Cada variante aceita os comandos normais de personagem, como ASK, PAUSA, MOV, OC
 
 ## Comandos reconhecidos
 
-### Cor e gradiente de fundo
+### Céu e chão
 
-    BKG.COLOR: "#070b12"
-    BKG.GRADIENT: "#abfff9", "#152238", "vertical"
+    SKY.COLOR: "#abfff9"
+    SKY.GRADIENT: "#abfff9", "#d97706", "diagonal"
+    FLOOR.COLOR: "#d8c18a"
 
-`BKG.COLOR` define uma cor sólida. `BKG.GRADIENT` recebe duas cores CSS (hexadecimal ou nome simples) e uma direção opcional: `vertical` (padrão), `horizontal` ou `diagonal`. A primeira cor é o início do gradiente e a segunda é o fim. Um `BKG.COLOR` posterior substitui o gradiente por uma cor sólida.
+`SKY.COLOR` define a cor sólida do céu e `SKY.GRADIENT` aceita duas cores CSS e uma direção opcional: `vertical` (padrão), `horizontal` ou `diagonal`. `FLOOR.COLOR` define separadamente a cor do plano horizontal do chão. Os comandos antigos `BKG.COLOR` e `BKG.GRADIENT` continuam funcionando como aliases do céu.
 
-O gradiente é gerado como uma textura 2D de fundo, sem adicionar luzes ou iluminação global ao mundo.
+O chão usa material sem iluminação de cena. As partículas (exceto Photon) recebem sombras ovais simuladas e suaves, que ficam menores e mais transparentes durante os pulos. O Photon flutua acima do chão, mantém seu halo e não projeta sombra.
+
+### Movimentação com salto
+
+    Proton.MOV: 2.0.0
+
+`MOV` continua recebendo as coordenadas finais X.Y.Z e mantendo a duração padrão de 0,75 segundo. Para partículas diferentes de Photon, o runtime cria automaticamente um salto com squash na saída e aterrissagem, stretch durante o voo e sombra dinâmica. A altura do salto é calculada pelo runtime e não exige parâmetros adicionais. Photon mantém seu movimento suave e sua flutuação própria, sem salto ou sombra.
+
+O movimento é calculado pelo tempo do roteiro, portanto o Live Action e a exportação MP4 usam a mesma animação determinística.
 
 ### Criar personagem
 
