@@ -29,8 +29,10 @@ Engine de animação da série TLOA, desenvolvida pela Free Game Plant.
 | Pósitron | Esfera azul | + |
 | Anti-Quark Up | Esfera roxa | −u |
 | Anti-Quark Down | Esfera laranja | +d |
+| Neutrino | Esfera ciano pequena | ν |
+| Anti-Neutrino | Esfera magenta pequena | ν̅ |
 
-Os onze modelos são cadastrados dentro do repositório. As pastas expressions estão preparadas para receber as artes fornecidas pelo criador; a Engine não gera rostos automaticamente.
+Os treze modelos são cadastrados dentro do repositório. As pastas expressions estão preparadas para receber as artes fornecidas pelo criador; a Engine não gera rostos automaticamente.
 
 ## Interface
 
