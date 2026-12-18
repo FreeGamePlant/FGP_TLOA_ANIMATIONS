@@ -49,12 +49,12 @@ export class FGPAnimRuntime {
 
     let background = DEFAULT_BACKGROUND;
     let backgroundGradient = null;
-    let floorColor = "#d8c18a";
+    let floorColor = "#ffffff";
     let cameraFollow = null;
     let cameraLookAt = null;
-    let cameraPosition = [0, 0, 9.5];
+    let cameraPosition = [0, 2.1, 8.5];
     let cameraRotation = null;
-    let cameraAngle = 38;
+    let cameraAngle = 42;
     let cameraZoom = null;
     let letterbox = false;
     let letterboxAmount = 0;
@@ -105,7 +105,7 @@ export class FGPAnimRuntime {
         }
         background = DEFAULT_BACKGROUND;
         backgroundGradient = null;
-        floorColor = "#d8c18a";
+        floorColor = "#ffffff";
         cameraFollow = null;
         cameraLookAt = null;
         cameraPosition = [0, 0, 9.5];

@@ -15,7 +15,7 @@ scene.background = new THREE.Color("#abfff9");
 const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 200);
 scene.add(camera);
 const cameraTarget = new THREE.Vector3(0, 0, 0);
-const defaultCameraPosition = new THREE.Vector3(0, 0, 9.5);
+const defaultCameraPosition = new THREE.Vector3(0, 2.1, 8.5);
 
 let renderer;
 try {
@@ -43,7 +43,7 @@ const objects = new Map();
 const characterShadows = new Map();
 const homePositions = {};
 const FLOOR_Y = -1.55;
-const DEFAULT_FLOOR_COLOR = "#d8c18a";
+const DEFAULT_FLOOR_COLOR = "#ffffff";
 
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(2000, 2000),
@@ -238,9 +238,9 @@ let exportMode = false;
 let currentState = {
   cameraFollow: null,
   cameraLookAt: null,
-  cameraPosition: [0, 0, 9.5],
+  cameraPosition: [0, 2.1, 8.5],
   cameraRotation: null,
-  cameraAngle: 38,
+  cameraAngle: 42,
   cameraZoom: null,
   cameraDolly: 0,
   cameraPan: 0,
@@ -334,18 +334,24 @@ function createCharacter(model, objectId = model.id) {
   group.userData.cameraRadius = model.radius * (model.geometry === "torusKnot" ? 1.15 : 1);
   group.add(sphere);
 
-  if (model.id !== "photon") {
+  {
+    const isPhoton = model.id === "photon";
     const shadowMaterial = new THREE.MeshBasicMaterial({
       map: softShadowTexture,
       transparent: true,
-      opacity: 0.42,
+      opacity: isPhoton ? 0.34 : 0.42,
       depthWrite: false,
       toneMapped: false
     });
     const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.set(0, FLOOR_Y + 0.012, 0);
-    shadow.scale.set(model.radius * 3.2, model.radius * 1.9, 1);
+    const shadowScaleX = model.radius * (isPhoton ? 4.2 : 3.2);
+    const shadowScaleY = model.radius * (isPhoton ? 2.8 : 1.9);
+    shadow.scale.set(shadowScaleX, shadowScaleY, 1);
+    shadow.userData.baseOpacity = isPhoton ? 0.34 : 0.42;
+    shadow.userData.baseScaleX = shadowScaleX;
+    shadow.userData.baseScaleY = shadowScaleY;
     shadow.renderOrder = 1;
     shadow.frustumCulled = false;
     scene.add(shadow);
@@ -735,8 +741,11 @@ export const rendererAPI = {
       if (shadow) {
         const jumpRatio = THREE.MathUtils.clamp(jumpHeight / 0.62, 0, 1);
         shadow.position.set(x, FLOOR_Y + 0.012, z);
-        shadow.scale.set(radius * 3.2 * (1 - jumpRatio * 0.28), radius * 1.9 * (1 - jumpRatio * 0.22), 1);
-        shadow.material.opacity = 0.42 * (1 - jumpRatio * 0.58);
+        const baseScaleX = shadow.userData.baseScaleX || radius * 3.2;
+        const baseScaleY = shadow.userData.baseScaleY || radius * 1.9;
+        const baseOpacity = shadow.userData.baseOpacity || 0.42;
+        shadow.scale.set(baseScaleX * (1 - jumpRatio * 0.28), baseScaleY * (1 - jumpRatio * 0.22), 1);
+        shadow.material.opacity = baseOpacity * (1 - jumpRatio * 0.58);
         shadow.visible = Boolean(characterState.visible);
       }
     }
@@ -822,4 +831,4 @@ resizeRenderer();
 canvas.style.cursor = "default";
 canvas.style.touchAction = "auto";
 
-stateLabel.textContent = "● MUNDO 3D ATIVO · CÉU + CHÃO · SOMBRAS DINÂMICAS · 21 PERSONAGENS + NARRADOR VIRTUAL";
+stateLabel.textContent = "● MUNDO 3D ATIVO · CHÃO BRANCO · CÉU + SOMBRAS · CÂMERA CINEMATOGRÁFICA";

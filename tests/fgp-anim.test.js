@@ -803,3 +803,33 @@ test("Photon e outras partículas saltam ao se deslocar e aterrissam na escala n
   assert.equal(state.characters.photon.jumpHeight, 0);
   assert.deepEqual(state.characters.photon.jumpScale, [1, 1, 1]);
 });
+
+
+test("usa chão branco e enquadramento inicial elevado para mostrar o plano", () => {
+  let state = null;
+  const renderer = {
+    getHomePositions() { return { photon: [0, 0, 0] }; },
+    applyState(next) { state = next; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  runtime.load(compileFGPA([
+    "SCENE.REGION",
+    "CREATE.Photon.0.0.0",
+    "SCENE.ENDREGION"
+  ].join("\\n")));
+  runtime.renderAt(0);
+
+  assert.equal(state.floorColor, "#ffffff");
+  assert.deepEqual(state.cameraPosition, [0, 2.1, 8.5]);
+  assert.equal(state.cameraAngle, 42);
+});
+
+test("renderizador cria sombra também para o fóton e não usa flutuação automática", () => {
+  const rendererSource = readFileSync(new URL("../three-renderer.js", import.meta.url), "utf8");
+  assert.match(rendererSource, /const DEFAULT_FLOOR_COLOR = "#ffffff"/);
+  assert.match(rendererSource, /const isPhoton = model\.id === "photon"/);
+  assert.match(rendererSource, /characterShadows\.set\(objectId, shadow\)/);
+  assert.match(rendererSource, /object\.position\.set\(x, FLOOR_Y \+ radius \+ height \+ jumpHeight, z\)/);
+  assert.doesNotMatch(rendererSource, /if \(model\.id !== "photon"\)\s*\{/);
+});

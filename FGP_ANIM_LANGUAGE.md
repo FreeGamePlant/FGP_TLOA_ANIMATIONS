@@ -113,11 +113,11 @@ Cada variante aceita os comandos normais de personagem, como ASK, PAUSA, MOV, OC
 
     SKY.COLOR: "#abfff9"
     SKY.GRADIENT: "#abfff9", "#d97706", "diagonal"
-    FLOOR.COLOR: "#d8c18a"
+    FLOOR.COLOR: "#ffffff"
 
 `SKY.COLOR` define a cor sólida do céu e `SKY.GRADIENT` aceita duas cores CSS e uma direção opcional: `vertical` (padrão), `horizontal` ou `diagonal`. `FLOOR.COLOR` define separadamente a cor do plano horizontal do chão. Os comandos antigos `BKG.COLOR` e `BKG.GRADIENT` continuam funcionando como aliases do céu.
 
-O chão usa material sem iluminação de cena. As partículas (exceto Photon) recebem sombras ovais simuladas e suaves, que ficam menores e mais transparentes durante os pulos. O Photon flutua acima do chão, mantém seu halo e não projeta sombra.
+O chão usa material branco sem iluminação de cena por padrão. Todas as partículas, incluindo Photon, recebem sombras ovais simuladas e suaves, que ficam menores e mais transparentes durante os pulos. O Photon permanece apoiado no chão quando parado e mantém seu halo amarelo; ao usar MOV, salta e aterrissa como as demais partículas.
 
 ### Movimentação com salto
 
@@ -186,7 +186,7 @@ A câmera do Live Action é somente visualização. Arraste, roda do mouse e ges
 - `CAMERA.ZOOM: 6`: distância da câmera ao alvo; maior valor afasta e menor aproxima.
 - `CAMERA.MOV: x.y.z`: move a câmera para uma posição absoluta com interpolação suave de 0,75 segundo. Preserva um `CAMERA.ZOOM` explícito, mas encerra follow/orbit/frame e zera dolly, pan e tilt para evitar que modificadores antigos disputem a nova trajetória.
 
-A posição padrão é `0.0.9.5` (X.Y.Z), com campo de visão de 38 graus. Com FOLLOW, a posição configurada é usada como deslocamento relativo ao personagem. Sem FOLLOW ou LOOKAT, a câmera aponta para a origem. Todos os valores são recalculados a partir do tempo do roteiro, garantindo reprodução determinística.
+A posição padrão é `0.2.1.8.5` (X.Y.Z), com campo de visão de 42 graus. A câmera usa uma elevação moderada para mostrar o plano do chão e os personagens em perspectiva. Para roteiros com foco no personagem, prefira posições como `CAMERA.POS: 0.2.2.8` e ajuste a distância conforme o enquadramento. Com FOLLOW, a posição configurada é usada como deslocamento relativo ao personagem. Sem FOLLOW ou LOOKAT, a câmera aponta para a origem. Todos os valores são recalculados a partir do tempo do roteiro, garantindo reprodução determinística.
 
 ### Direção cinematográfica da câmera
 
@@ -261,4 +261,4 @@ Esses padrões estão centralizados em fgp-anim-parser.js e podem ser alterados 
 
 ## Movimento do fóton
 
-O fóton permanece apoiado no chão quando está parado. Ele não possui mais flutuação automática. Quando recebe um comando `MOV`, utiliza a mesma animação de deslocamento das demais partículas: impulso, pequeno salto, squash/stretch e aterrissagem. Sua sombra acompanha a altura do salto, enquanto o brilho amarelo permanece ativo.
+O fóton permanece apoiado no chão quando está parado. Ele não possui flutuação automática. Assim como as outras partículas, possui uma sombra oval suave diretamente abaixo dele. Quando recebe `MOV`, utiliza impulso, pequeno salto, squash/stretch e aterrissagem. A sombra acompanha a altura do salto, enquanto o brilho amarelo permanece ativo.
