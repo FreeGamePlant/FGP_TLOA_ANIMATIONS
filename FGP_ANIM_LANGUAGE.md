@@ -98,11 +98,14 @@ Cada variante aceita os comandos normais de personagem, como ASK, PAUSA, MOV, OC
 
 ## Comandos reconhecidos
 
-### Cor de fundo
+### Cor e gradiente de fundo
 
     BKG.COLOR: "#070b12"
+    BKG.GRADIENT: "#abfff9", "#152238", "vertical"
 
-Aceita valores de cor CSS que o renderizador Three.js consiga interpretar.
+`BKG.COLOR` define uma cor sólida. `BKG.GRADIENT` recebe duas cores CSS (hexadecimal ou nome simples) e uma direção opcional: `vertical` (padrão), `horizontal` ou `diagonal`. A primeira cor é o início do gradiente e a segunda é o fim. Um `BKG.COLOR` posterior substitui o gradiente por uma cor sólida.
+
+O gradiente é gerado como uma textura 2D de fundo, sem adicionar luzes ou iluminação global ao mundo.
 
 ### Criar personagem
 
