@@ -741,8 +741,8 @@ test("compila céu independente do chão e mantém aliases BKG", () => {
     'FLOOR.COLOR: "#d8c18a"',
     'BKG.COLOR: "#ffffff"',
     "SCENE.ENDREGION"
-  ].join("\\n"));
-  assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\\n"));
+  ].join("\n"));
+  assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\n"));
   assert.ok(result.commands.some(command => command.type === "backgroundGradient"));
   assert.ok(result.commands.some(command => command.type === "floorColor" && command.color === "#d8c18a"));
   assert.ok(result.commands.some(command => command.type === "background" && command.color === "#ffffff"));
@@ -763,8 +763,8 @@ test("MOV gera salto com squash e stretch determinísticos para partículas", ()
     "CREATE.Photon.1.0.0",
     "Photon.MOV: 3.0.0.0",
     "SCENE.ENDREGION"
-  ].join("\\n"));
-  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\\n"));
+  ].join("\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
   runtime.load(compiled);
   runtime.renderAt(0.375);
   assert.ok(state.characters.proton.jumpHeight > 0.5);
