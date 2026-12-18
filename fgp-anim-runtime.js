@@ -348,7 +348,7 @@ export class FGPAnimRuntime {
           cameraDolly = 0;
           cameraPan = 0;
           cameraTilt = 0;
-          cameraRotation = null;
+          // CAMERA.MOV muda a posição absoluta, mas preserva a orientação ROT existente.
           break;
         }
 
