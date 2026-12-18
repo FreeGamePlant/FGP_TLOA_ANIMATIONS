@@ -1,0 +1,236 @@
+const CHARACTER_ALIASES = new Map([
+  ["proton", "proton"], ["protonio", "proton"], ["próton", "proton"],
+  ["neutron", "neutron"], ["neutro", "neutron"], ["nêutron", "neutron"],
+  ["electron", "electron"], ["eletron", "electron"], ["elétron", "electron"],
+  ["photon", "photon"], ["foton", "photon"], ["fóton", "photon"]
+]);
+
+const NUMBER = "-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)";
+const MOVE_DURATION = 0.75;
+const DEFAULT_PAUSE_DURATION = 0.5;
+const SMOOTH_TRANSITION_DURATION = 0.8;
+
+function normalizeCharacterName(value) {
+  return String(value).trim().toLowerCase();
+}
+
+function resolveCharacter(value) {
+  return CHARACTER_ALIASES.get(normalizeCharacterName(value)) || null;
+}
+
+function parseVector(value) {
+  const pattern = new RegExp("^\\s*(" + NUMBER + ")\\s*\\.\\s*(" + NUMBER + ")\\s*\\.\\s*(" + NUMBER + ")\\s*$");
+  const match = String(value).match(pattern);
+  if (!match) return null;
+  const vector = match.slice(1).map(Number);
+  return vector.every(Number.isFinite) ? vector : null;
+}
+
+function addIssue(collection, line, message, severity = "error") {
+  collection.push({ line, message, severity });
+}
+
+export function compileFGPA(source) {
+  const lines = String(source || "").replace(/\r\n?/g, "\n").split("\n");
+  const commands = [];
+  const errors = [];
+  const warnings = [];
+  let cursor = 0;
+  let lineNumber = 0;
+  let insideRegion = false;
+  let pendingTransition = null;
+
+  const add = (type, data = {}, duration = 0) => {
+    commands.push({
+      type,
+      ...data,
+      start: cursor,
+      duration
+    });
+    if (duration > 0) cursor += duration;
+  };
+
+  for (const rawLine of lines) {
+    lineNumber += 1;
+    const line = rawLine.replace(/\/\/.*$/, "").trim();
+    if (!line) continue;
+
+    if (/^SCENE\.REGION$/i.test(line)) {
+      if (insideRegion) {
+        addIssue(errors, lineNumber, "SCENE.REGION não pode ser iniciado antes de SCENE.ENDREGION.");
+        continue;
+      }
+
+      if (pendingTransition) {
+        const start = cursor;
+        const duration = SMOOTH_TRANSITION_DURATION;
+        commands.push({ type: "transition", start, duration });
+        commands.push({
+          type: "sceneStart",
+          start: start + duration / 2,
+          duration: 0
+        });
+        cursor = start + duration / 2;
+        pendingTransition = null;
+      } else {
+        add("sceneStart");
+      }
+      insideRegion = true;
+      continue;
+    }
+
+    if (/^SCENE\.ENDREGION$/i.test(line)) {
+      if (!insideRegion) {
+        addIssue(errors, lineNumber, "SCENE.ENDREGION foi encontrado sem um SCENE.REGION correspondente.");
+      } else {
+        insideRegion = false;
+        add("sceneEnd");
+      }
+      continue;
+    }
+
+    const transitionMatch = line.match(/^SCENE\.TRANSITION\s*:\s*["']([^"']+)["']$/i);
+    if (transitionMatch) {
+      if (insideRegion) {
+        addIssue(errors, lineNumber, "SCENE.TRANSITION deve ficar entre duas regiões, fora de SCENE.REGION.");
+        continue;
+      }
+      const mode = transitionMatch[1].trim().toLowerCase();
+      if (mode === "suave") {
+        if (pendingTransition) addIssue(errors, lineNumber, "Já existe uma transição aguardando a próxima região.");
+        else pendingTransition = { mode, line: lineNumber };
+      } else if (mode === "replacement") {
+        addIssue(errors, lineNumber, "A transição replacement ainda depende da confirmação da direção Dir/Esc.");
+      } else {
+        addIssue(errors, lineNumber, "Transição desconhecida: " + mode + ".");
+      }
+      continue;
+    }
+
+    if (/^SCENE\.TRANSITION\./i.test(line)) {
+      addIssue(errors, lineNumber, "A sintaxe direcional de replacement ainda não foi fechada. Use SCENE.TRANSITION: \"suave\" por enquanto.");
+      continue;
+    }
+
+    const backgroundMatch = line.match(/^BKG\.COLOR\s*:\s*(.+)$/i);
+    if (backgroundMatch) {
+      let color = backgroundMatch[1].trim().replace(/^["']|["']$/g, "");
+      if (!color || color.length > 64 || /[;{}]/.test(color)) {
+        addIssue(errors, lineNumber, "Cor de fundo inválida.");
+      } else {
+        add("background", { color });
+      }
+      continue;
+    }
+
+    const createMatch = line.match(/^CREATE\.([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\.([\s\S]+)$/i);
+    if (createMatch) {
+      const characterId = resolveCharacter(createMatch[1]);
+      const position = parseVector(createMatch[2]);
+      if (!characterId) addIssue(errors, lineNumber, "Personagem não cadastrado: " + createMatch[1] + ".");
+      else if (!position) addIssue(errors, lineNumber, "CREATE espera três coordenadas no formato x.y.z.");
+      else add("create", { characterId, position });
+      continue;
+    }
+
+    const characterMatch = line.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\.(ASKING|PAUSA|MOV|OCULT|TOLOOK)\b\s*(?::\s*(.*))?$/i);
+    if (characterMatch) {
+      const characterId = resolveCharacter(characterMatch[1]);
+      const action = characterMatch[2].toUpperCase();
+      const argument = (characterMatch[3] || "").trim();
+
+      if (!characterId) {
+        addIssue(errors, lineNumber, "Personagem não cadastrado: " + characterMatch[1] + ".");
+        continue;
+      }
+
+      if (action === "ASKING") {
+        const duration = Number(argument);
+        if (!argument || !Number.isFinite(duration) || duration <= 0) {
+          addIssue(errors, lineNumber, "ASKING precisa de uma duração maior que zero, em segundos.");
+        } else {
+          add("asking", { characterId }, duration);
+        }
+        continue;
+      }
+
+      if (action === "PAUSA") {
+        let duration = DEFAULT_PAUSE_DURATION;
+        if (argument) {
+          duration = Number(argument);
+          if (!Number.isFinite(duration) || duration < 0) {
+            addIssue(errors, lineNumber, "PAUSA precisa de uma duração igual ou maior que zero.");
+            continue;
+          }
+        } else {
+          addIssue(warnings, lineNumber, "PAUSA sem duração usa o padrão inicial de 0,5 segundo.", "warning");
+        }
+        add("pause", { characterId }, duration);
+        continue;
+      }
+
+      if (action === "MOV") {
+        const position = parseVector(argument);
+        if (!position) {
+          addIssue(errors, lineNumber, "MOV espera três coordenadas no formato x.y.z.");
+        } else {
+          add("move", { characterId, position, interpolation: "smooth" }, MOVE_DURATION);
+        }
+        continue;
+      }
+
+      if (action === "OCULT") {
+        if (argument) addIssue(errors, lineNumber, "OCULT não recebe parâmetros.");
+        else add("hide", { characterId });
+        continue;
+      }
+
+      if (action === "TOLOOK") {
+        const targetId = resolveCharacter(argument);
+        if (!targetId) addIssue(errors, lineNumber, "TOLOOK precisa indicar um personagem cadastrado.");
+        else if (targetId === characterId) addIssue(errors, lineNumber, "Um personagem não pode usar TOLOOK para olhar para si mesmo.");
+        else add("lookAt", { characterId, targetId });
+        continue;
+      }
+    }
+
+    const cameraMatch = line.match(/^CAMERA\.FOLLOW\.([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\.POS\.ANGLE\s*:\s*$/i);
+    if (cameraMatch) {
+      const targetId = resolveCharacter(cameraMatch[1]);
+      if (!targetId) addIssue(errors, lineNumber, "CAMERA.FOLLOW aponta para um personagem não cadastrado.");
+      else add("cameraFollow", { targetId });
+      continue;
+    }
+
+    const effectMatch = line.match(/^EFFECT\.(LATTERBOX|CAMERASHAKE)\.(INIT|EXIT)$/i);
+    if (effectMatch) {
+      const effectName = effectMatch[1].toUpperCase();
+      add(effectName === "LATTERBOX" ? "letterbox" : "cameraShake", {
+        enabled: effectMatch[2].toUpperCase() === "INIT"
+      });
+      continue;
+    }
+
+    addIssue(errors, lineNumber, "Comando não reconhecido. Confira a sintaxe FGP Anim.");
+  }
+
+  if (insideRegion) addIssue(errors, lines.length, "Faltou SCENE.ENDREGION para encerrar a região.");
+  if (pendingTransition) addIssue(errors, pendingTransition.line, "SCENE.TRANSITION: \"suave\" precisa ser seguida por uma nova SCENE.REGION.");
+  if (commands.length === 0 && errors.length === 0) {
+    addIssue(warnings, 1, "O script está vazio; não há comandos para executar.", "warning");
+  }
+
+  return {
+    commands,
+    errors,
+    warnings,
+    duration: cursor,
+    valid: errors.length === 0
+  };
+}
+
+export const FGP_ANIM_DEFAULTS = Object.freeze({
+  moveDuration: MOVE_DURATION,
+  pauseDuration: DEFAULT_PAUSE_DURATION,
+  smoothTransitionDuration: SMOOTH_TRANSITION_DURATION
+});
