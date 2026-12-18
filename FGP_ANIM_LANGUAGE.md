@@ -164,7 +164,7 @@ A câmera do Live Action é somente visualização. Arraste, roda do mouse e ges
 - `CAMERA.FOLLOW.Personagem`: acompanha o personagem; aceita instâncias, como `CAMERA.FOLLOW.Photon#2`.
 - `CAMERA.LOOKAT: Personagem`: aponta a câmera para um personagem; aceita instâncias.
 - `CAMERA.ZOOM: 6`: distância da câmera ao alvo; maior valor afasta e menor aproxima.
-- `CAMERA.MOV: x.y.z`: move a câmera com interpolação suave de 0,75 segundo.
+- `CAMERA.MOV: x.y.z`: move a câmera para uma posição absoluta com interpolação suave de 0,75 segundo. Preserva um `CAMERA.ZOOM` explícito, mas encerra follow/orbit/frame e zera dolly, pan e tilt para evitar que modificadores antigos disputem a nova trajetória.
 
 A posição padrão é `0.0.9.5` (X.Y.Z), com campo de visão de 38 graus. Com FOLLOW, a posição configurada é usada como deslocamento relativo ao personagem. Sem FOLLOW ou LOOKAT, a câmera aponta para a origem. Todos os valores são recalculados a partir do tempo do roteiro, garantindo reprodução determinística.
 
