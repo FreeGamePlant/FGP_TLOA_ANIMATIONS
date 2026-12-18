@@ -2,25 +2,82 @@
 
 Engine de animação da série TLOA, desenvolvida pela Free Game Plant.
 
-## Estrutura atual
+## Estrutura
 
-- `index.html`: estrutura da interface.
-- `index.css`: estilos da interface.
-- `index.js`: lógica da interface e catálogo interno de personagens.
-- `three-renderer.js`: renderizador 3D do Live Action, usando Three.js por CDN.
-- `Assets/Characters/`: modelos provisórios e futuras expressões dos personagens.
+- index.html — interface do Code Space e Live Action.
+- index.css — identidade visual e layout responsivo.
+- index.js — integração da interface, importação/exportação de projetos e controles de reprodução.
+- fgp-anim-parser.js — análise e validação de scripts FGP Anim.
+- fgp-anim-runtime.js — timeline e execução determinística dos comandos.
+- three-renderer.js — renderizador 3D Three.js, câmera e efeitos visuais.
+- video-exporter.js — exportação MP4 no navegador usando Mediabunny.
+- FGP_ANIM_LANGUAGE.md — referência da sintaxe inicial da linguagem.
+- Assets/Characters/ — modelos internos e futuras expressões dos personagens.
 
 ## Personagens iniciais
 
-| Personagem | Modelo | Símbolo |
+| Personagem | Modelo provisório | Símbolo |
 |---|---|---|
 | Próton | Esfera azul | + |
 | Nêutron | Esfera cinza | n |
-| Elétron | Esfera vermelha (menor) | − |
-| Fóton | Esfera amarela (menor) | Y |
+| Elétron | Esfera vermelha menor | − |
+| Fóton | Esfera amarela menor | Y |
 
-Os arquivos `model.js` guardam os parâmetros de cada personagem. O renderizador `three-renderer.js` usa esses dados para criar esferas 3D com materiais, iluminação e símbolos. As pastas `expressions` continuam preparadas para receber os designs fornecidos pelo criador.
+Os modelos são cadastrados dentro do repositório. As pastas expressions estão preparadas para receber as artes fornecidas pelo criador; a Engine não gera rostos automaticamente.
 
-## Estado do desenvolvimento
+## Interface
 
-A interface, a importação/exportação inicial de projetos `.fgpa` e a primeira visualização 3D dos quatro personagens estão preparadas. O renderizador usa Three.js 0.180.0 carregado por CDN. O interpretador FGP Anim, a animação comandada por script, a timeline funcional e a exportação MP4 ainda serão implementados.
+- Code Space com numeração de linhas, importação/exportação .fgpa e validação.
+- Live Action com visualização 3D.
+- Reprodução, parada, início/fim e busca pela timeline.
+- Proporções 16:9 e 9:16.
+- Câmera 3D controlável por arraste e zoom pela roda/gesto.
+- Mensagens de erro e avisos de sintaxe por linha.
+
+## Linguagem FGP Anim — implementação inicial
+
+Comandos reconhecidos nesta versão:
+
+- SCENE.REGION / SCENE.ENDREGION
+- SCENE.TRANSITION: "suave"
+- BKG.COLOR
+- CREATE
+- ASKING / PAUSA
+- MOV
+- OCULT
+- TOLOOK
+- CAMERA.FOLLOW
+- EFFECT.LATTERBOX.INIT / EXIT
+- EFFECT.CAMERASHAKE.INIT / EXIT
+
+Consulte FGP_ANIM_LANGUAGE.md para exemplos, nomes aceitos, regras e padrões de duração.
+
+As durações iniciais internas são: MOV = 0,75 s; PAUSA sem valor = 0,5 s; transição suave = 0,8 s. O comando replacement permanece bloqueado até a direção Dir/Esc ser confirmada.
+
+## Exportação MP4
+
+A exportação gera um MP4 H.264 a 30 FPS, usando o canvas 3D da Engine e a proporção selecionada:
+
+- 16:9 — 1920 × 1080.
+- 9:16 — 1080 × 1920.
+- Limite atual por exportação: 90 segundos.
+- Requer navegador com WebCodecs e acesso à CDN do Mediabunny.
+- A faixa de áudio ainda não está implementada; a exportação atual é visual.
+
+O projeto usa Three.js 0.180.0 e Mediabunny 1.66.8 via CDN. É necessário estar conectado à internet para carregar essas bibliotecas.
+
+## Verificação automática
+
+O package.json fornece o comando:
+
+    npm run check
+
+O workflow Engine checks executa a verificação de sintaxe JavaScript no GitHub Actions em pushes e pull requests para main.
+
+## Limitações atuais
+
+- As expressões faciais ainda dependem das artes que serão adicionadas às pastas dos personagens.
+- ASKING usa Squash and Stretch como representação provisória; não há sincronização labial nesta versão.
+- A sintaxe completa de posição/ângulo da câmera ainda poderá ser refinada.
+- A transição replacement, legendas e áudio ainda não foram concluídos.
+- A exportação MP4 ainda precisa ser validada em navegadores/dispositivos reais.
