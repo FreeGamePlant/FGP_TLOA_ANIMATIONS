@@ -36,6 +36,7 @@ export function compileFGPA(source) {
   const errors = [];
   const warnings = [];
   let cursor = 0;
+  let minimumTimelineEnd = 0;
   let lineNumber = 0;
   let insideRegion = false;
   let pendingTransition = null;
@@ -71,6 +72,7 @@ export function compileFGPA(source) {
           duration: 0
         });
         cursor = start + duration / 2;
+        minimumTimelineEnd = Math.max(minimumTimelineEnd, start + duration);
         pendingTransition = null;
       } else {
         add("sceneStart");
@@ -224,7 +226,7 @@ export function compileFGPA(source) {
     commands,
     errors,
     warnings,
-    duration: cursor,
+    duration: Math.max(cursor, minimumTimelineEnd),
     valid: errors.length === 0
   };
 }
