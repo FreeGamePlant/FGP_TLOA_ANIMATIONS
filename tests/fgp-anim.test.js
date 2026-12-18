@@ -384,3 +384,68 @@ test("runtime envia estado completo de câmera ao renderizador", () => {
   assert.equal(capturedState.cameraLookAt, "photon");
   assert.equal(capturedState.cameraZoom, 6);
 });
+
+
+test("compila os novos comandos cinematográficos da câmera", () => {
+  const result = compileFGPA([
+    "CREATE.Photon.0.0.0",
+    "CREATE.Photon#2.2.0.0",
+    'CAMERA.TRANSITION: "smooth", 2',
+    "CAMERA.DOLLY.IN: 3, 1.5",
+    "CAMERA.DOLLY.OUT: 2, 1",
+    "CAMERA.PAN: 25, 1",
+    "CAMERA.TILT: -10, 1",
+    "CAMERA.ORBIT: Photon, 180, 3",
+    "CAMERA.FOCUS: Photon#2",
+    "CAMERA.FOLLOW: Photon, 1.5",
+    "CAMERA.FRAME: Photon, Photon#2, 1.5",
+    "EFFECT.LATTERBOX.INIT: 18",
+    "EFFECT.LATTERBOX.EXIT"
+  ].join("\n"));
+  assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\n"));
+  assert.ok(result.commands.some(command => command.type === "cameraDolly" && command.distance === -3));
+  assert.ok(result.commands.some(command => command.type === "cameraPan" && command.angle === 25));
+  assert.ok(result.commands.some(command => command.type === "cameraTilt" && command.angle === -10));
+  assert.ok(result.commands.some(command => command.type === "cameraOrbit" && command.actorId === "photon" && command.degrees === 180));
+  assert.ok(result.commands.some(command => command.type === "cameraFocus" && command.actorId === "photon#2" && command.duration === 2));
+  assert.ok(result.commands.some(command => command.type === "cameraFollowTimed" && command.actorId === "photon"));
+  assert.ok(result.commands.some(command => command.type === "cameraFrame" && command.targets.join(",") === "photon,photon#2"));
+  assert.ok(result.commands.some(command => command.type === "letterbox" && command.amount === 0.18));
+});
+
+test("rejeita letterbox fora do intervalo permitido", () => {
+  const result = compileFGPA("EFFECT.LATTERBOX.INIT: 60");
+  assert.equal(result.valid, false);
+  assert.match(result.errors[0].message, /0 e 45/);
+});
+
+test("runtime envia os novos estados cinematográficos ao renderizador", () => {
+  let state = null;
+  const renderer = {
+    getHomePositions() { return { photon: [0, 0, 0], "photon#2": [2, 0, 0] }; },
+    applyState(next) { state = next; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  const compiled = compileFGPA([
+    "CREATE.Photon.0.0.0",
+    "CREATE.Photon#2.2.0.0",
+    "CAMERA.DOLLY.IN: 3, 1.5",
+    "CAMERA.PAN: 25, 1",
+    "CAMERA.TILT: -10, 1",
+    "CAMERA.ORBIT: Photon, 180, 3",
+    "CAMERA.FOCUS: Photon#2",
+    "CAMERA.FOLLOW: Photon, 1.5",
+    "CAMERA.FRAME: Photon, Photon#2, 1.5",
+    "EFFECT.LATTERBOX.INIT: 18"
+  ].join("\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
+  runtime.load(compiled);
+  runtime.renderAt(compiled.duration);
+  assert.equal(state.cameraDolly, -3);
+  assert.equal(state.cameraPan, 25);
+  assert.equal(state.cameraTilt, -10);
+  assert.equal(state.cameraOrbit.actorId, "photon");
+  assert.equal(state.cameraFrame.targets.length, 2);
+  assert.equal(state.letterboxAmount, 0.18);
+});
