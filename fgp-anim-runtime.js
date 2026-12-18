@@ -74,7 +74,7 @@ export class FGPAnimRuntime {
       if (command.type === "transition") {
         const progress = (time - command.start) / command.duration;
         if (progress >= 0 && progress <= 1) {
-          transitionOpacity = Math.sin(Math.PI * progress);
+          transitionOpacity = Math.max(transitionOpacity, Math.sin(Math.PI * progress));
         }
         continue;
       }
@@ -99,7 +99,6 @@ export class FGPAnimRuntime {
 
         case "asking": {
           if (!actor) break;
-          actor.visible = true;
           const progress = (time - command.start) / command.duration;
           if (progress >= 0 && progress <= 1) {
             const pulse = Math.sin((time - command.start) * Math.PI * 9);
@@ -111,7 +110,6 @@ export class FGPAnimRuntime {
 
         case "move": {
           if (!actor) break;
-          actor.visible = true;
           const progress = smoothstep((time - command.start) / command.duration);
           const target = command.position;
           const previous = actor.position;
