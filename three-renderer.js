@@ -228,7 +228,9 @@ function arrangeCharacters(isPortrait) {
         "anti-neutron": [-0.45, -3.9, 0],
         positron: [0.45, -3.9, 0],
         "anti-quark-up": [1.35, -3.9, 0],
-        "anti-quark-down": [2.25, -3.9, 0]
+        "anti-quark-down": [2.25, -3.9, 0],
+        neutrino: [-0.55, -4.9, 0],
+        "anti-neutrino": [0.55, -4.9, 0]
       }
     : {
         proton: [-1.18, 0.15, 0],
@@ -241,7 +243,9 @@ function arrangeCharacters(isPortrait) {
         "anti-neutron": [-2.3, -3.6, 0],
         positron: [0, -3.6, 0],
         "anti-quark-up": [2.3, -3.6, 0],
-        "anti-quark-down": [4.6, -3.6, 0]
+        "anti-quark-down": [4.6, -3.6, 0],
+        neutrino: [-1.15, -4.8, 0],
+        "anti-neutrino": [1.15, -4.8, 0]
       };
 
   for (const [id, position] of Object.entries(positions)) {
@@ -430,4 +434,4 @@ canvas.addEventListener("wheel", event => {
   renderScene(currentState.time || 0);
 }, { passive: false });
 
-stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · 11 PERSONAGENS";
+stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · 13 PERSONAGENS";
