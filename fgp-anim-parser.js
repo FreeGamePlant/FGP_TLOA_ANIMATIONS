@@ -9,7 +9,8 @@ const CHARACTER_ALIASES = new Map([
   ["antineutron", "anti-neutron"], ["anti-neutron", "anti-neutron"], ["anti-nêutron", "anti-neutron"],
   ["positron", "positron"], ["pósitron", "positron"],
   ["antiquarkup", "anti-quark-up"], ["antiquark-up", "anti-quark-up"], ["anti-quark-up", "anti-quark-up"],
-  ["antiquarkdown", "anti-quark-down"], ["antiquark-down", "anti-quark-down"], ["anti-quark-down", "anti-quark-down"]
+  ["antiquarkdown", "anti-quark-down"], ["antiquark-down", "anti-quark-down"], ["anti-quark-down", "anti-quark-down"],
+  ["neutrino", "neutrino"], ["anti-neutrino", "anti-neutrino"], ["antineutrino", "anti-neutrino"]
 ]);
 
 const NUMBER = "-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)";
