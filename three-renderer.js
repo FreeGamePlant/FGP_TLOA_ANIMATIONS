@@ -160,7 +160,7 @@ function updateSubtitleDisplay(speakerName, text) {
 
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillStyle = "#74e5f3";
+  context.fillStyle = speakerName === "Master Flower" ? "#ffd47a" : "#74e5f3";
   context.font = "700 30px Arial, sans-serif";
   context.shadowColor = "rgba(0, 0, 0, 0.8)";
   context.shadowBlur = 8;
@@ -673,13 +673,13 @@ export const rendererAPI = {
     }
 
     const activeSpeech = Object.entries(states)
-      .find(([, characterState]) => characterState.visible && typeof characterState.speech?.text === "string" && characterState.speech.text.length > 0);
+      .find(([, characterState]) => (characterState.visible || characterState.narrator) && typeof characterState.speech?.text === "string" && characterState.speech.text.length > 0);
     if (activeSpeech) {
       const [speakerId, characterState] = activeSpeech;
       const baseId = speakerId.split("#")[0];
       const speaker = CHARACTERS.find(model => model.id === baseId);
       const instanceLabel = speakerId.includes("#") ? " " + speakerId.split("#")[1] : "";
-      updateSubtitleDisplay((speaker?.name || baseId) + instanceLabel, characterState.speech.text);
+      updateSubtitleDisplay(characterState.speakerName || (speaker?.name || baseId) + instanceLabel, characterState.speech.text);
       subtitleDisplay.sprite.visible = true;
     } else {
       subtitleDisplay.sprite.visible = false;
@@ -738,4 +738,4 @@ resizeRenderer();
 canvas.style.cursor = "default";
 canvas.style.touchAction = "auto";
 
-stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · LEGENDAS ATIVAS · 21 PERSONAGENS";
+stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · LEGENDAS ATIVAS · 21 PERSONAGENS + NARRADOR VIRTUAL";
