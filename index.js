@@ -398,12 +398,30 @@ mp4Button.addEventListener("click", async () => {
   mp4Button.textContent = "◌ Preparando...";
   sceneState.textContent = "● PREPARANDO EXPORTAÇÃO MP4";
 
+  // O seletor é aberto diretamente no gesto do clique, antes de qualquer await.
+  let writableStreamPromise = null;
+  if (typeof window.showSaveFilePicker === "function") {
+    try {
+      writableStreamPromise = window.showSaveFilePicker({
+        suggestedName: (currentProjectName || "untitled") + ".mp4",
+        types: [{ description: "Vídeo MP4", accept: { "video/mp4": [".mp4"] } }]
+      }).then(handle => handle.createWritable());
+    } catch (pickerError) {
+      console.warn("Seletor de arquivo indisponível; será usada exportação em memória.", pickerError);
+    }
+  }
+
   try {
     const readyRenderer = await rendererReady;
     if (!readyRenderer || !runtime) throw new Error("O renderizador 3D não está disponível.");
 
+    const writableStream = writableStreamPromise ? await writableStreamPromise : null;
     runtime.load(result);
     const videoDuration = Math.max(1, runtime.getDuration());
+    if (!writableStream) {
+      statusMessage.textContent = "Exportação em memória: vídeos longos podem consumir bastante RAM neste navegador.";
+    }
+
     const blob = await exportAnimationToMp4({
       canvas: readyRenderer.getCanvas(),
       duration: videoDuration,
@@ -411,6 +429,7 @@ mp4Button.addEventListener("click", async () => {
       setOutputSize: (width, height) => readyRenderer.setOutputSize(width, height),
       restoreOutputSize: () => readyRenderer.restoreOutputSize(),
       ratio: selectedRatio,
+      writableStream,
       onProgress: (completed, total) => {
         const percent = Math.floor((completed / total) * 100);
         mp4Button.textContent = "◌ " + percent + "%";
@@ -418,19 +437,26 @@ mp4Button.addEventListener("click", async () => {
       }
     });
 
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = currentProjectName + ".mp4";
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = currentProjectName + ".mp4";
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
 
     sceneState.textContent = "● MP4 EXPORTADO";
     statusMessage.textContent = "Exportação MP4 concluída · " + selectedRatio + " · 30 FPS.";
   } catch (error) {
-    console.error("Falha na exportação MP4:", error);
-    sceneState.textContent = "● FALHA NA EXPORTAÇÃO MP4";
-    statusMessage.textContent = error.message || "Não foi possível exportar MP4 neste navegador.";
+    if (error?.name === "AbortError") {
+      sceneState.textContent = "● EXPORTAÇÃO CANCELADA";
+      statusMessage.textContent = "Exportação cancelada pelo usuário.";
+    } else {
+      console.error("Falha na exportação MP4:", error);
+      sceneState.textContent = "● FALHA NA EXPORTAÇÃO MP4";
+      statusMessage.textContent = error.message || "Não foi possível exportar MP4 neste navegador.";
+    }
   } finally {
     if (runtime && compilation?.valid) runtime.renderAt(0);
     updateTimeline(0, totalDuration);
