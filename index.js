@@ -450,7 +450,7 @@ const rendererReady = import("./three-renderer.js").then(({ rendererAPI: api }) 
   runtime = new FGPAnimRuntime(rendererAPI);
   engineStatus.textContent = "● ENGINE ONLINE";
   sceneState.textContent = "● RENDERIZADOR 3D ATIVO · 21 PERSONAGENS";
-  statusMessage.textContent = "Engine pronta · arraste para orbitar e use o scroll para aproximar.";
+  statusMessage.textContent = "Engine pronta · câmera controlada pelo roteiro FGPA.";
   return rendererAPI;
 }).catch(error => {
   console.error("Falha ao iniciar o Live Action 3D:", error);
