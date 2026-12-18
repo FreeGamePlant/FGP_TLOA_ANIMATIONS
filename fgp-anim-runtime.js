@@ -55,6 +55,15 @@ export class FGPAnimRuntime {
     let cameraAngle = 38;
     let cameraZoom = null;
     let letterbox = false;
+    let letterboxAmount = 0;
+    let cameraDolly = 0;
+    let cameraPan = 0;
+    let cameraTilt = 0;
+    let cameraOrbit = null;
+    let cameraFrame = null;
+    let cameraFollowBlend = 1;
+    let cameraFocusFrom = null;
+    let cameraFocusBlend = 1;
     let cameraShake = false;
     let transitionOpacity = 0;
     const lookTargets = new Map();
@@ -96,6 +105,15 @@ export class FGPAnimRuntime {
         cameraAngle = 38;
         cameraZoom = null;
         letterbox = false;
+        letterboxAmount = 0;
+        cameraDolly = 0;
+        cameraPan = 0;
+        cameraTilt = 0;
+        cameraOrbit = null;
+        cameraFrame = null;
+        cameraFollowBlend = 1;
+        cameraFocusFrom = null;
+        cameraFocusBlend = 1;
         cameraShake = false;
         lookTargets.clear();
         continue;
@@ -168,6 +186,45 @@ export class FGPAnimRuntime {
 
         case "cameraFollow":
           cameraFollow = command.actorId || command.targetId;
+          cameraFollowBlend = 1;
+          break;
+
+        case "cameraFollowTimed":
+          cameraFollow = command.actorId;
+          cameraFollowBlend = smoothstep((time - command.start) / command.duration);
+          break;
+
+        case "cameraFocus":
+          cameraFocusFrom = cameraLookAt;
+          cameraLookAt = command.actorId;
+          cameraFollow = null;
+          cameraFocusBlend = smoothstep((time - command.start) / command.duration);
+          cameraFrame = null;
+          break;
+
+        case "cameraDolly":
+          cameraDolly += command.distance * smoothstep((time - command.start) / command.duration);
+          break;
+
+        case "cameraPan":
+          cameraPan += command.angle * smoothstep((time - command.start) / command.duration);
+          break;
+
+        case "cameraTilt":
+          cameraTilt += command.angle * smoothstep((time - command.start) / command.duration);
+          break;
+
+        case "cameraOrbit":
+          cameraLookAt = command.actorId;
+          cameraFollow = null;
+          cameraOrbit = { actorId: command.actorId, degrees: command.degrees * smoothstep((time - command.start) / command.duration) };
+          break;
+
+        case "cameraFrame":
+          cameraFrame = { targets: command.targets, progress: smoothstep((time - command.start) / command.duration) };
+          break;
+
+        case "cameraTransition":
           break;
 
         case "cameraLookAt":
@@ -198,6 +255,7 @@ export class FGPAnimRuntime {
 
         case "letterbox":
           letterbox = command.enabled;
+          letterboxAmount = command.amount;
           break;
 
         case "cameraShake":
@@ -224,7 +282,16 @@ export class FGPAnimRuntime {
       cameraRotation,
       cameraAngle,
       cameraZoom,
+      cameraDolly,
+      cameraPan,
+      cameraTilt,
+      cameraOrbit,
+      cameraFrame,
+      cameraFollowBlend,
+      cameraFocusFrom,
+      cameraFocusBlend,
       letterbox,
+      letterboxAmount,
       cameraShake,
       transitionOpacity,
       time
