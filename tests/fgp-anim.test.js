@@ -88,6 +88,27 @@ test("exige uma nova região após replacement", () => {
   assert.match(result.errors[0].message, /nova SCENE[.]REGION/);
 });
 
+test("reconhece Quark Up e Quark Down pelos nomes curtos e completos", () => {
+  const result = compileFGPA([
+    "SCENE.REGION",
+    "CREATE.QuarkUp.-1.0.0",
+    "CREATE.Down.1.0.0",
+    'Up.ASK: "Sou o Quark Up!", 1',
+    'QuarkDown.ASK: "Sou o Quark Down!", 1',
+    "SCENE.ENDREGION"
+  ].join("\n"));
+
+  assert.equal(result.valid, true);
+  assert.deepEqual(
+    result.commands.filter(command => command.type === "create").map(command => command.characterId),
+    ["quark-up", "quark-down"]
+  );
+  assert.deepEqual(
+    result.commands.filter(command => command.type === "ask").map(command => command.characterId),
+    ["quark-up", "quark-down"]
+  );
+});
+
 test("informa a linha de um personagem desconhecido", () => {
   const result = compileFGPA("CREATE.Neutrino.0.0.0");
   assert.equal(result.valid, false);
