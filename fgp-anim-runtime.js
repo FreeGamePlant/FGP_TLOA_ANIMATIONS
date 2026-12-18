@@ -99,7 +99,12 @@ export class FGPAnimRuntime {
         continue;
       }
 
-      const actor = command.characterId ? characters[command.characterId] : null;
+      const actorKey = command.actorId || command.characterId;
+      if (command.type === "create" && actorKey && !characters[actorKey]) {
+        const basePosition = this.homePositions[command.characterId] || [0, 0, 0];
+        characters[actorKey] = { position: [...basePosition], visible: false, scale: [1, 1, 1], rotationY: 0, speech: null };
+      }
+      const actor = actorKey ? characters[actorKey] : null;
 
       switch (command.type) {
         case "sceneEnd":
@@ -148,7 +153,7 @@ export class FGPAnimRuntime {
           break;
 
         case "lookAt":
-          if (actor) lookTargets.set(command.characterId, command.targetId);
+          if (actor) lookTargets.set(command.actorId || command.characterId, command.targetId);
           break;
 
         case "cameraFollow":
@@ -167,7 +172,7 @@ export class FGPAnimRuntime {
 
     for (const [actorId, targetId] of lookTargets) {
       const actor = characters[actorId];
-      const target = characters[targetId];
+      const target = characters[targetId] || characters[Object.keys(characters).find(key => key.startsWith(targetId + "#"))];
       if (!actor || !target) continue;
       const dx = target.position[0] - actor.position[0];
       const dz = target.position[2] - actor.position[2];
