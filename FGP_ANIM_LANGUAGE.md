@@ -103,7 +103,7 @@ Cria e posiciona o personagem nas coordenadas X, Y e Z.
 
     Proton.ASK: "Olá, pessoal!", 3
 
-O primeiro parâmetro é o texto da fala, entre aspas. O segundo é a duração em segundos, obrigatória e maior que zero. Durante esse intervalo, a Engine exibe um balão com o nome do personagem e o texto, além de usar Squash and Stretch como animação provisória de fala enquanto as artes faciais não forem adicionadas.
+O primeiro parâmetro é o texto da fala, entre aspas. O segundo é a duração em segundos, obrigatória e maior que zero. Durante esse intervalo, a Engine exibe uma legenda cinematográfica na parte inferior do enquadramento, com o nome do personagem discretamente acima do texto. Não são usados balões de fala. A legenda centraliza o texto, respeita a largura do vídeo e faz quebra automática de linha. Também aceita quebras manuais com \\n dentro da string JSON. Até três linhas são exibidas; textos maiores são encurtados com reticências. O personagem continua usando Squash and Stretch como animação provisória de fala enquanto as artes faciais não forem adicionadas.
 
 Aspas duplas e sequências de escape válidas em JSON são aceitas no texto. O comando antigo ASKING não é mais reconhecido.
 
@@ -179,4 +179,4 @@ Esses padrões estão centralizados em fgp-anim-parser.js e podem ser alterados 
 
 - Parâmetros configuráveis de posição e ângulo da câmera.
 - Frames de rosto/expressão. Eles serão carregados quando os designs forem adicionados às pastas dos personagens.
-- Comandos independentes de legendas e sincronização de áudio. O texto de ASK já aparece em balões visuais, mas ainda não há faixa de áudio.
+- Comandos independentes para legendas e sincronização de áudio. O comando ASK já é apresentado como legenda cinematográfica; ainda não há faixa de áudio.
