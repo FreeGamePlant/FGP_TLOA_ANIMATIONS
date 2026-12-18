@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { compileFGPA } from "../fgp-anim-parser.js";
 import { FGPAnimRuntime } from "../fgp-anim-runtime.js";
 
-test("compila um roteiro com personagens, fala, pausa, movimento e efeitos", () => {
+test("compila um roteiro com ASK, pausa, movimento e efeitos", () => {
   const source = [
     "SCENE.REGION",
     'BKG.COLOR: "#070b12"',
@@ -11,7 +11,7 @@ test("compila um roteiro com personagens, fala, pausa, movimento e efeitos", () 
     "CREATE.Nêutron.1.0.0",
     "Proton.TOLOOK: Nêutron",
     "CAMERA.FOLLOW.Proton.POS.ANGLE:",
-    "Proton.ASKING: 2",
+    'Proton.ASK: "Olá, pessoal!", 2',
     "Proton.PAUSA:",
     "Proton.MOV: -0.5.0.0",
     "EFFECT.LATTERBOX.INIT",
@@ -25,7 +25,22 @@ test("compila um roteiro com personagens, fala, pausa, movimento e efeitos", () 
   assert.equal(result.warnings.length, 1);
   assert.equal(result.duration, 3.25);
   assert.ok(result.commands.some(command => command.type === "cameraFollow"));
-  assert.ok(result.commands.some(command => command.type === "asking"));
+  const ask = result.commands.find(command => command.type === "ask");
+  assert.equal(ask.text, "Olá, pessoal!");
+  assert.equal(ask.duration, 2);
+});
+
+test("ASK exige texto entre aspas e duração positiva", () => {
+  const missingText = compileFGPA('Proton.ASK: "", 2');
+  const missingDuration = compileFGPA('Proton.ASK: "Olá!"');
+  const invalidDuration = compileFGPA('Proton.ASK: "Olá!", 0');
+  const legacy = compileFGPA("Proton.ASKING: 2");
+
+  assert.equal(missingText.valid, false);
+  assert.equal(missingDuration.valid, false);
+  assert.equal(invalidDuration.valid, false);
+  assert.equal(legacy.valid, false);
+  assert.match(legacy.errors[0].message, /substituído por ASK/);
 });
 
 test("mantém a duração completa da transição suave", () => {
@@ -44,16 +59,33 @@ test("mantém a duração completa da transição suave", () => {
   assert.ok(result.commands.some(command => command.type === "transition"));
 });
 
-test("bloqueia replacement enquanto a direção não estiver definida", () => {
-  const result = compileFGPA([
-    'SCENE.TRANSITION: "replacement"',
-    "SCENE.REGION",
-    "CREATE.Proton.0.0.0",
-    "SCENE.ENDREGION"
-  ].join("\n"));
+test("compila replacement nas direções Dir e Esc", () => {
+  for (const direction of ["Dir", "Esc"]) {
+    const result = compileFGPA([
+      "SCENE.REGION",
+      "CREATE.Proton.0.0.0",
+      "Proton.PAUSA: 1",
+      "SCENE.ENDREGION",
+      `SCENE.TRANSITION.${direction}: "replacement"`,
+      "SCENE.REGION",
+      "CREATE.Neutron.0.0.0",
+      'Neutron.ASK: "Cheguei!", 1',
+      "SCENE.ENDREGION"
+    ].join("\n"));
 
+    assert.equal(result.valid, true);
+    const replacement = result.commands.find(command => command.type === "replacement");
+    assert.equal(replacement.direction, direction);
+    assert.equal(replacement.duration, 0.8);
+    const sceneStart = result.commands.find(command => command.type === "sceneStart" && command.start > 0);
+    assert.equal(sceneStart.start, 1.4);
+  }
+});
+
+test("exige uma nova região após replacement", () => {
+  const result = compileFGPA('SCENE.TRANSITION.Dir: "replacement"');
   assert.equal(result.valid, false);
-  assert.match(result.errors[0].message, /Dir\/Esc/);
+  assert.match(result.errors[0].message, /nova SCENE[.]REGION/);
 });
 
 test("informa a linha de um personagem desconhecido", () => {
@@ -88,4 +120,61 @@ test("runtime interpola MOV de maneira determinística", () => {
 
   assert.deepEqual(capturedState.characters.proton.position, [1, 0, 0]);
   assert.equal(capturedState.characters.proton.visible, true);
+});
+
+test("runtime envia o texto de ASK ao renderizador durante a fala", () => {
+  let capturedState = null;
+  const renderer = {
+    getHomePositions() {
+      return { proton: [0, 0, 0], neutron: [1, 0, 0], electron: [-1, 0, 0], photon: [0, 1, 0] };
+    },
+    applyState(state) { capturedState = state; },
+    render() {}
+  };
+
+  const runtime = new FGPAnimRuntime(renderer);
+  runtime.load(compileFGPA([
+    "CREATE.Proton.0.0.0",
+    'Proton.ASK: "Teste de fala!", 2'
+  ].join("\n")));
+  runtime.renderAt(0.5);
+
+  assert.deepEqual(capturedState.characters.proton.speech, { text: "Teste de fala!" });
+  assert.equal(capturedState.characters.proton.visible, true);
+});
+
+test("runtime executa a saída e entrada lateral do replacement Dir", () => {
+  let capturedState = null;
+  const renderer = {
+    getHomePositions() {
+      return { proton: [0, 0, 0], neutron: [1, 0, 0], electron: [-1, 0, 0], photon: [0, 1, 0] };
+    },
+    applyState(state) { capturedState = state; },
+    render() {}
+  };
+
+  const runtime = new FGPAnimRuntime(renderer);
+  runtime.load(compileFGPA([
+    "SCENE.REGION",
+    "CREATE.Proton.0.0.0",
+    "Proton.PAUSA: 1",
+    "SCENE.ENDREGION",
+    'SCENE.TRANSITION.Dir: "replacement"',
+    "SCENE.REGION",
+    "CREATE.Neutron.0.0.0",
+    "Neutron.PAUSA: 1",
+    "SCENE.ENDREGION"
+  ].join("\n")));
+
+  runtime.renderAt(1.2);
+  assert.ok(capturedState.characters.proton.position[0] > 0);
+  assert.equal(capturedState.characters.proton.visible, true);
+
+  runtime.renderAt(1.6);
+  assert.ok(capturedState.characters.neutron.position[0] < 0);
+  assert.equal(capturedState.characters.neutron.visible, true);
+  assert.equal(capturedState.characters.proton.visible, false);
+
+  runtime.renderAt(1.8);
+  assert.ok(Math.abs(capturedState.characters.neutron.position[0]) < 0.001);
 });
