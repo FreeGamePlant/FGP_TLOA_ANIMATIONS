@@ -9,6 +9,7 @@ const NUMBER = "-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)";
 const MOVE_DURATION = 0.75;
 const DEFAULT_PAUSE_DURATION = 0.5;
 const SMOOTH_TRANSITION_DURATION = 0.8;
+const REPLACEMENT_TRANSITION_DURATION = 0.8;
 
 function normalizeCharacterName(value) {
   return String(value).trim().toLowerCase();
@@ -64,8 +65,16 @@ export function compileFGPA(source) {
 
       if (pendingTransition) {
         const start = cursor;
-        const duration = SMOOTH_TRANSITION_DURATION;
-        commands.push({ type: "transition", start, duration });
+        const duration = pendingTransition.mode === "suave"
+          ? SMOOTH_TRANSITION_DURATION
+          : REPLACEMENT_TRANSITION_DURATION;
+
+        if (pendingTransition.mode === "suave") {
+          commands.push({ type: "transition", start, duration });
+        } else {
+          commands.push({ type: "replacement", direction: pendingTransition.direction, start, duration });
+        }
+
         commands.push({
           type: "sceneStart",
           start: start + duration / 2,
@@ -91,6 +100,22 @@ export function compileFGPA(source) {
       continue;
     }
 
+    const replacementMatch = line.match(/^SCENE\.TRANSITION\.(DIR|ESC)\s*:\s*["']replacement["']$/i);
+    if (replacementMatch) {
+      if (insideRegion) {
+        addIssue(errors, lineNumber, "SCENE.TRANSITION deve ficar entre duas regiões, fora de SCENE.REGION.");
+      } else if (pendingTransition) {
+        addIssue(errors, lineNumber, "Já existe uma transição aguardando a próxima região.");
+      } else {
+        pendingTransition = {
+          mode: "replacement",
+          direction: replacementMatch[1].toUpperCase() === "DIR" ? "Dir" : "Esc",
+          line: lineNumber
+        };
+      }
+      continue;
+    }
+
     const transitionMatch = line.match(/^SCENE\.TRANSITION\s*:\s*["']([^"']+)["']$/i);
     if (transitionMatch) {
       if (insideRegion) {
@@ -102,7 +127,7 @@ export function compileFGPA(source) {
         if (pendingTransition) addIssue(errors, lineNumber, "Já existe uma transição aguardando a próxima região.");
         else pendingTransition = { mode, line: lineNumber };
       } else if (mode === "replacement") {
-        addIssue(errors, lineNumber, "A transição replacement ainda depende da confirmação da direção Dir/Esc.");
+        addIssue(errors, lineNumber, 'Use SCENE.TRANSITION.Dir: "replacement" ou SCENE.TRANSITION.Esc: "replacement".');
       } else {
         addIssue(errors, lineNumber, "Transição desconhecida: " + mode + ".");
       }
@@ -110,7 +135,7 @@ export function compileFGPA(source) {
     }
 
     if (/^SCENE\.TRANSITION\./i.test(line)) {
-      addIssue(errors, lineNumber, "A sintaxe direcional de replacement ainda não foi fechada. Use SCENE.TRANSITION: \"suave\" por enquanto.");
+      addIssue(errors, lineNumber, 'Use SCENE.TRANSITION.Dir: "replacement" ou SCENE.TRANSITION.Esc: "replacement".');
       continue;
     }
 
@@ -135,7 +160,7 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const characterMatch = line.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\.(ASKING|PAUSA|MOV|OCULT|TOLOOK)\b\s*(?::\s*(.*))?$/i);
+    const characterMatch = line.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\.(ASKING|ASK|PAUSA|MOV|OCULT|TOLOOK)\b\s*(?::\s*(.*))?$/i);
     if (characterMatch) {
       const characterId = resolveCharacter(characterMatch[1]);
       const action = characterMatch[2].toUpperCase();
@@ -147,11 +172,32 @@ export function compileFGPA(source) {
       }
 
       if (action === "ASKING") {
-        const duration = Number(argument);
-        if (!argument || !Number.isFinite(duration) || duration <= 0) {
-          addIssue(errors, lineNumber, "ASKING precisa de uma duração maior que zero, em segundos.");
+        addIssue(errors, lineNumber, 'ASKING foi substituído por ASK. Use Personagem.ASK: "fala", duração.');
+        continue;
+      }
+
+      if (action === "ASK") {
+        const askMatch = argument.match(/^("(?:\\.|[^"\\])*")\s*,\s*(-?(?:\d+(?:\.\d+)?|\.\d+))$/);
+        if (!askMatch) {
+          addIssue(errors, lineNumber, 'ASK exige dois parâmetros: texto entre aspas e duração, por exemplo ASK: "Olá!", 2.');
+          continue;
+        }
+
+        let text;
+        try {
+          text = JSON.parse(askMatch[1]);
+        } catch {
+          addIssue(errors, lineNumber, "O texto de ASK contém uma sequência de escape inválida.");
+          continue;
+        }
+
+        const duration = Number(askMatch[2]);
+        if (typeof text !== "string" || !text.trim()) {
+          addIssue(errors, lineNumber, "O texto de ASK não pode estar vazio.");
+        } else if (!Number.isFinite(duration) || duration <= 0) {
+          addIssue(errors, lineNumber, "A duração de ASK precisa ser maior que zero, em segundos.");
         } else {
-          add("asking", { characterId }, duration);
+          add("ask", { characterId, text }, duration);
         }
         continue;
       }
@@ -217,7 +263,12 @@ export function compileFGPA(source) {
   }
 
   if (insideRegion) addIssue(errors, lines.length, "Faltou SCENE.ENDREGION para encerrar a região.");
-  if (pendingTransition) addIssue(errors, pendingTransition.line, "SCENE.TRANSITION: \"suave\" precisa ser seguida por uma nova SCENE.REGION.");
+  if (pendingTransition) {
+    const syntax = pendingTransition.mode === "suave"
+      ? 'SCENE.TRANSITION: "suave"'
+      : 'SCENE.TRANSITION.' + pendingTransition.direction + ': "replacement"';
+    addIssue(errors, pendingTransition.line, syntax + " precisa ser seguida por uma nova SCENE.REGION.");
+  }
   if (commands.length === 0 && errors.length === 0) {
     addIssue(warnings, 1, "O script está vazio; não há comandos para executar.", "warning");
   }
@@ -234,5 +285,6 @@ export function compileFGPA(source) {
 export const FGP_ANIM_DEFAULTS = Object.freeze({
   moveDuration: MOVE_DURATION,
   pauseDuration: DEFAULT_PAUSE_DURATION,
-  smoothTransitionDuration: SMOOTH_TRANSITION_DURATION
+  smoothTransitionDuration: SMOOTH_TRANSITION_DURATION,
+  replacementTransitionDuration: REPLACEMENT_TRANSITION_DURATION
 });
