@@ -11,11 +11,19 @@ import { characterModel as antiQuarkUp } from "./Assets/Characters/AntiQuarkUp/m
 import { characterModel as antiQuarkDown } from "./Assets/Characters/AntiQuarkDown/model.js";
 import { characterModel as neutrino } from "./Assets/Characters/Neutrino/model.js";
 import { characterModel as antiNeutrino } from "./Assets/Characters/AntiNeutrino/model.js";
+import { characterModel as gluonRedAntiGreen } from "./Assets/Characters/GluonRedAntiGreen/model.js";
+import { characterModel as gluonRedAntiBlue } from "./Assets/Characters/GluonRedAntiBlue/model.js";
+import { characterModel as gluonGreenAntiRed } from "./Assets/Characters/GluonGreenAntiRed/model.js";
+import { characterModel as gluonGreenAntiBlue } from "./Assets/Characters/GluonGreenAntiBlue/model.js";
+import { characterModel as gluonBlueAntiRed } from "./Assets/Characters/GluonBlueAntiRed/model.js";
+import { characterModel as gluonBlueAntiGreen } from "./Assets/Characters/GluonBlueAntiGreen/model.js";
+import { characterModel as gluonNeutral1 } from "./Assets/Characters/GluonNeutral1/model.js";
+import { characterModel as gluonNeutral2 } from "./Assets/Characters/GluonNeutral2/model.js";
 import { compileFGPA } from "./fgp-anim-parser.js";
 import { FGPAnimRuntime } from "./fgp-anim-runtime.js";
 import { exportAnimationToMp4 } from "./video-exporter.js";
 
-export const CHARACTERS = Object.freeze([proton, neutron, electron, photon, quarkUp, quarkDown, antiProton, antiNeutron, positron, antiQuarkUp, antiQuarkDown, neutrino, antiNeutrino]);
+export const CHARACTERS = Object.freeze([proton, neutron, electron, photon, quarkUp, quarkDown, antiProton, antiNeutron, positron, antiQuarkUp, antiQuarkDown, neutrino, antiNeutrino, gluonRedAntiGreen, gluonRedAntiBlue, gluonGreenAntiRed, gluonGreenAntiBlue, gluonBlueAntiRed, gluonBlueAntiGreen, gluonNeutral1, gluonNeutral2]);
 
 const editor = document.getElementById("codeEditor");
 const lineNumbers = document.getElementById("lineNumbers");
@@ -441,7 +449,7 @@ const rendererReady = import("./three-renderer.js").then(({ rendererAPI: api }) 
   rendererAPI = api;
   runtime = new FGPAnimRuntime(rendererAPI);
   engineStatus.textContent = "● ENGINE ONLINE";
-  sceneState.textContent = "● RENDERIZADOR 3D ATIVO · 13 PERSONAGENS";
+  sceneState.textContent = "● RENDERIZADOR 3D ATIVO · 21 PERSONAGENS";
   statusMessage.textContent = "Engine pronta · arraste para orbitar e use o scroll para aproximar.";
   return rendererAPI;
 }).catch(error => {
