@@ -23,6 +23,7 @@ const CHARACTER_ALIASES = new Map([
 
 const NUMBER = "-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)";
 const MOVE_DURATION = 0.75;
+const DEFAULT_CAMERA_TRANSITION_DURATION = 0.8;
 const DEFAULT_PAUSE_DURATION = 0.5;
 const SMOOTH_TRANSITION_DURATION = 0.8;
 const REPLACEMENT_TRANSITION_DURATION = 0.8;
@@ -57,6 +58,7 @@ export function compileFGPA(source) {
   let lineNumber = 0;
   let insideRegion = false;
   let pendingTransition = null;
+  let cameraTransitionDuration = DEFAULT_CAMERA_TRANSITION_DURATION;
 
   const add = (type, data = {}, duration = 0) => {
     commands.push({
@@ -178,6 +180,82 @@ export function compileFGPA(source) {
       continue;
     }
 
+
+    const cameraTransitionMatch = line.match(/^CAMERA\\.TRANSITION\\s*:\\s*["'](smooth|suave)["']\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    if (cameraTransitionMatch) {
+      const duration = Number(cameraTransitionMatch[2]);
+      if (duration <= 0) addIssue(errors, lineNumber, "CAMERA.TRANSITION precisa de uma duração maior que zero.");
+      else { cameraTransitionDuration = duration; add("cameraTransition", { mode: "smooth", value: duration }); }
+      continue;
+    }
+
+    const cameraDollyMatch = line.match(/^CAMERA\\.DOLLY\\.(IN|OUT)\\s*:\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    if (cameraDollyMatch) {
+      const distance = Number(cameraDollyMatch[2]);
+      const duration = Number(cameraDollyMatch[3]);
+      if (distance <= 0 || duration <= 0) addIssue(errors, lineNumber, "DOLLY exige distância e duração maiores que zero.");
+      else add("cameraDolly", { distance: cameraDollyMatch[1].toUpperCase() === "IN" ? -distance : distance }, duration);
+      continue;
+    }
+
+    const cameraRotationMoveMatch = line.match(/^CAMERA\\.(PAN|TILT)\\s*:\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    if (cameraRotationMoveMatch) {
+      const angle = Number(cameraRotationMoveMatch[2]);
+      const duration = Number(cameraRotationMoveMatch[3]);
+      if (duration <= 0) addIssue(errors, lineNumber, "PAN/TILT exige duração maior que zero.");
+      else add(cameraRotationMoveMatch[1].toUpperCase() === "PAN" ? "cameraPan" : "cameraTilt", { angle }, duration);
+      continue;
+    }
+
+    const cameraOrbitMatch = line.match(/^CAMERA\\.ORBIT\\s*:\\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    if (cameraOrbitMatch) {
+      const [name, instance] = cameraOrbitMatch[1].split("#");
+      const targetId = resolveCharacter(name);
+      const actorId = targetId && instance ? targetId + "#" + instance : targetId;
+      const degrees = Number(cameraOrbitMatch[2]);
+      const duration = Number(cameraOrbitMatch[3]);
+      if (!targetId) addIssue(errors, lineNumber, "CAMERA.ORBIT aponta para um personagem não cadastrado.");
+      else if (duration <= 0) addIssue(errors, lineNumber, "CAMERA.ORBIT precisa de duração maior que zero.");
+      else add("cameraOrbit", { actorId, degrees }, duration);
+      continue;
+    }
+
+    const cameraFocusMatch = line.match(/^CAMERA\\.FOCUS\\s*:\\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)$/i);
+    if (cameraFocusMatch) {
+      const [name, instance] = cameraFocusMatch[1].split("#");
+      const targetId = resolveCharacter(name);
+      const actorId = targetId && instance ? targetId + "#" + instance : targetId;
+      if (!targetId) addIssue(errors, lineNumber, "CAMERA.FOCUS aponta para um personagem não cadastrado.");
+      else add("cameraFocus", { actorId }, cameraTransitionDuration);
+      continue;
+    }
+
+    const cameraFollowTimedMatch = line.match(/^CAMERA\\.FOLLOW\\s*:\\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\\s*,\\s*(-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))$/i);
+    if (cameraFollowTimedMatch) {
+      const [name, instance] = cameraFollowTimedMatch[1].split("#");
+      const targetId = resolveCharacter(name);
+      const actorId = targetId && instance ? targetId + "#" + instance : targetId;
+      const duration = Number(cameraFollowTimedMatch[2]);
+      if (!targetId) addIssue(errors, lineNumber, "CAMERA.FOLLOW aponta para um personagem não cadastrado.");
+      else if (duration <= 0) addIssue(errors, lineNumber, "CAMERA.FOLLOW precisa de duração maior que zero.");
+      else add("cameraFollowTimed", { actorId }, duration);
+      continue;
+    }
+
+    const cameraFrameMatch = line.match(/^CAMERA\\.FRAME\\s*:\\s*(.+)$/i);
+    if (cameraFrameMatch) {
+      const parts = cameraFrameMatch[1].split(",").map(value => value.trim());
+      const duration = Number(parts.pop());
+      const targets = parts.map(value => {
+        const [name, instance] = value.split("#");
+        const targetId = resolveCharacter(name);
+        return targetId ? (instance ? targetId + "#" + instance : targetId) : null;
+      });
+      if (targets.length < 1 || targets.some(value => !value)) addIssue(errors, lineNumber, "CAMERA.FRAME exige um ou mais personagens cadastrados.");
+      else if (!Number.isFinite(duration) || duration <= 0) addIssue(errors, lineNumber, "CAMERA.FRAME precisa de duração maior que zero.");
+      else add("cameraFrame", { targets }, duration);
+      continue;
+    }
     const cameraVectorMatch = line.match(/^CAMERA\.(POS|ROT|MOV)\s*:\s*(.+)$/i);
     if (cameraVectorMatch) {
       const action = cameraVectorMatch[1].toUpperCase();
@@ -299,12 +377,19 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const effectMatch = line.match(/^EFFECT\.(LATTERBOX|CAMERASHAKE)\.(INIT|EXIT)$/i);
+    const effectMatch = line.match(/^EFFECT\\.(LATTERBOX|LETTERBOX|CAMERASHAKE)\\.(INIT|EXIT)(?:\\s*:\\s*((-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+))))?$/i);
     if (effectMatch) {
       const effectName = effectMatch[1].toUpperCase();
-      add(effectName === "LATTERBOX" ? "letterbox" : "cameraShake", {
-        enabled: effectMatch[2].toUpperCase() === "INIT"
-      });
+      const enabled = effectMatch[2].toUpperCase() === "INIT";
+      const amount = effectMatch[3] === undefined ? 12 : Number(effectMatch[3]);
+      if ((effectName === "LATTERBOX" || effectName === "LETTERBOX") && (!Number.isFinite(amount) || amount < 0 || amount > 45)) {
+        addIssue(errors, lineNumber, "A altura do letterbox deve ficar entre 0 e 45 por cento da tela.");
+      } else {
+        add(effectName === "CAMERASHAKE" ? "cameraShake" : "letterbox", {
+          enabled,
+          amount: enabled ? amount / 100 : 0
+        });
+      }
       continue;
     }
 
