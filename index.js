@@ -4,6 +4,11 @@ import { characterModel as electron } from "./Assets/Characters/Electron/model.j
 import { characterModel as photon } from "./Assets/Characters/Photon/model.js";
 import { characterModel as quarkUp } from "./Assets/Characters/QuarkUp/model.js";
 import { characterModel as quarkDown } from "./Assets/Characters/QuarkDown/model.js";
+import { characterModel as antiProton } from "./Assets/Characters/AntiProton/model.js";
+import { characterModel as antiNeutron } from "./Assets/Characters/AntiNeutron/model.js";
+import { characterModel as positron } from "./Assets/Characters/Positron/model.js";
+import { characterModel as antiQuarkUp } from "./Assets/Characters/AntiQuarkUp/model.js";
+import { characterModel as antiQuarkDown } from "./Assets/Characters/AntiQuarkDown/model.js";
 import { compileFGPA } from "./fgp-anim-parser.js";
 import { FGPAnimRuntime } from "./fgp-anim-runtime.js";
 import { exportAnimationToMp4 } from "./video-exporter.js";
