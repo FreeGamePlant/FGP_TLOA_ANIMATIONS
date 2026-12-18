@@ -36,7 +36,7 @@ A transição replacement também dura 0,8 segundo. A cena antiga sai lateralmen
 
 ## Personagens
 
-Os quatro personagens internos podem ser chamados pelos nomes em inglês ou português:
+Os treze personagens internos podem ser chamados pelos nomes aceitos abaixo:
 
 | ID | Nome aceito |
 |---|---|
