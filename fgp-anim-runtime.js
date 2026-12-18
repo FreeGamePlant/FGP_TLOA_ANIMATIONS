@@ -267,7 +267,12 @@ export class FGPAnimRuntime {
           // Mantém a tomada anterior como ponto de partida; FRAME faz a transição
           // da composição atual para o enquadramento calculado, sem resetar o zoom.
           cameraFocusDistance = null;
-          cameraFrame = { targets: command.targets, progress: smoothstep((time - command.start) / command.duration) };
+          cameraFrame = {
+            targets: command.targets,
+            progress: smoothstep((time - command.start) / command.duration),
+            fromDolly: cameraDolly
+          };
+          cameraDolly = 0;
           break;
 
         case "cameraTransition":
