@@ -221,7 +221,9 @@ function arrangeCharacters(isPortrait) {
         proton: [-0.62, 0.95, 0],
         neutron: [0.62, 0.95, 0],
         electron: [-0.58, -1.0, 0],
-        photon: [0.58, -1.0, 0]
+        photon: [0.58, -1.0, 0],
+        "quark-up": [-0.62, -2.65, 0],
+        "quark-down": [0.62, -2.65, 0]
       }
     : {
         proton: [-1.18, 0.15, 0],
