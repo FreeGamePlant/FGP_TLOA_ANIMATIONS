@@ -231,7 +231,12 @@ function arrangeCharacters(isPortrait) {
         electron: [-2.35, -1.35, 0],
         photon: [2.35, -1.35, 0],
         "quark-up": [-3.55, -2.35, 0],
-        "quark-down": [3.55, -2.35, 0]
+        "quark-down": [3.55, -2.35, 0],
+        "anti-proton": [-4.6, -3.6, 0],
+        "anti-neutron": [-2.3, -3.6, 0],
+        positron: [0, -3.6, 0],
+        "anti-quark-up": [2.3, -3.6, 0],
+        "anti-quark-down": [4.6, -3.6, 0]
       };
 
   for (const [id, position] of Object.entries(positions)) {
