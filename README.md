@@ -25,7 +25,7 @@ Engine de animação da série TLOA, desenvolvida pela Free Game Plant.
 | Up (Quark Up) | Esfera azul | u |
 | Down (Quark Down) | Esfera vermelha | d |
 
-Os modelos são cadastrados dentro do repositório. As pastas expressions estão preparadas para receber as artes fornecidas pelo criador; a Engine não gera rostos automaticamente.
+Os seis modelos são cadastrados dentro do repositório. As pastas expressions estão preparadas para receber as artes fornecidas pelo criador; a Engine não gera rostos automaticamente.
 
 ## Interface
 
