@@ -109,7 +109,7 @@ function updateSpeechBubble(bubble, text) {
 
   context.fillStyle = "#f2f7ff";
   context.font = "600 44px Arial, sans-serif";
-  const words = String(text).replace(/\\s+/g, " ").trim().split(" ");
+  const words = String(text).replace(/\s+/g, " ").trim().split(" ");
   const lines = [];
   let currentLine = "";
   let overflow = false;
