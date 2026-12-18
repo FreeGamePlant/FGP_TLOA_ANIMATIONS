@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compileFGPA } from "../fgp-anim-parser.js";
 import { FGPAnimRuntime } from "../fgp-anim-runtime.js";
+import { VIDEO_EXPORT_SETTINGS } from "../video-exporter.js";
 
 test("compila um roteiro com ASK, pausa, movimento e efeitos", () => {
   const source = [
@@ -649,4 +650,36 @@ test("BKG.COLOR posterior substitui o gradiente no estado do runtime", () => {
   runtime.renderAt(compiled.duration);
   assert.equal(state.background, "#ffffff");
   assert.equal(state.backgroundGradient, null);
+});
+
+
+test("FOCUS, LOOKAT e FOLLOW preservam a referência de distância criada por FRAME", () => {
+  let state = null;
+  const renderer = {
+    getHomePositions() { return { photon: [0, 0, 0], "photon#2": [2, 0, 0] }; },
+    applyState(next) { state = next; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  const compiled = compileFGPA([
+    "CREATE.Photon.0.0.0",
+    "CREATE.Photon#2.2.0.0",
+    "CAMERA.FRAME: Photon, Photon#2, 1",
+    "CAMERA.FOCUS: Photon",
+    "CAMERA.FOCUS: Photon#2",
+    "CAMERA.LOOKAT: Photon",
+    "CAMERA.FOLLOW: Photon#2, 1"
+  ].join("\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
+  runtime.load(compiled);
+  runtime.renderAt(compiled.duration);
+  assert.deepEqual(state.cameraFocusFromFrame, ["photon", "photon#2"]);
+  assert.equal(state.cameraLookAt, null);
+  assert.equal(state.cameraFollow, "photon#2");
+});
+
+test("exportação MP4 não impõe limite artificial de 90 segundos e prioriza streaming", () => {
+  assert.equal(VIDEO_EXPORT_SETTINGS.maxDurationSeconds, null);
+  assert.equal(VIDEO_EXPORT_SETTINGS.streamingPreferred, true);
+  assert.equal(VIDEO_EXPORT_SETTINGS.fps, 30);
 });

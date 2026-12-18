@@ -164,7 +164,7 @@ A câmera do Live Action é somente visualização. Arraste, roda do mouse e ges
 - `CAMERA.FOLLOW.Personagem`: acompanha o personagem; aceita instâncias, como `CAMERA.FOLLOW.Photon#2`.
 - `CAMERA.LOOKAT: Personagem`: aponta a câmera para um personagem; aceita instâncias.
 - `CAMERA.ZOOM: 6`: distância da câmera ao alvo; maior valor afasta e menor aproxima.
-- `CAMERA.MOV: x.y.z`: move a câmera com interpolação suave de 0,75 segundo.
+- `CAMERA.MOV: x.y.z`: move a câmera para uma posição absoluta com interpolação suave de 0,75 segundo. Preserva um `CAMERA.ZOOM` explícito, mas encerra follow/orbit/frame e zera dolly, pan e tilt para evitar que modificadores antigos disputem a nova trajetória.
 
 A posição padrão é `0.0.9.5` (X.Y.Z), com campo de visão de 38 graus. Com FOLLOW, a posição configurada é usada como deslocamento relativo ao personagem. Sem FOLLOW ou LOOKAT, a câmera aponta para a origem. Todos os valores são recalculados a partir do tempo do roteiro, garantindo reprodução determinística.
 
@@ -186,8 +186,8 @@ A posição padrão é `0.0.9.5` (X.Y.Z), com campo de visão de 38 graus. Com F
 - FOCUS: direciona o olhar da câmera ao personagem; não aplica desfoque óptico.
 - FOLLOW: passa a acompanhar o personagem durante a duração indicada, preservando o enquadramento e a distância da tomada de origem quando houver uma tomada anterior.
 - FRAME: enquadra automaticamente um ou mais personagens durante a duração indicada. O cálculo considera o tamanho dos modelos, o campo de visão vertical e a proporção real do vídeo (incluindo 9:16 e 16:9). A composição parte da tomada anterior, evitando retornar à posição padrão. Movimentos Dolly em andamento são incorporados à transição e não causam salto.
-- FOCUS: troca o alvo da câmera com transição suave, preservando a distância, o ZOOM, o DOLLY e a orientação da tomada anterior. FOCUS não aplica zoom automático nem reinicia a câmera.
-- Uma nova posição CAMERA.POS inicia uma tomada limpa: cancela follow, orbit, frame, dolly, pan, tilt e zoom anteriores.
+- FOCUS: troca o alvo da câmera com transição suave, preservando a distância, o ZOOM, o DOLLY e a orientação da tomada anterior. A referência do último FRAME é mantida durante trocas sucessivas de FOCUS, LOOKAT e FOLLOW, evitando retornar à distância padrão. FOCUS não aplica zoom automático nem reinicia a câmera.
+- Uma nova posição CAMERA.POS inicia uma tomada limpa: cancela follow, orbit, frame, dolly, pan, tilt e zoom anteriores. CAMERA.MOV também é um movimento absoluto e limpa modificadores relativos ao assumir a posição da câmera.
 - FOCUS, LOOKAT, FOLLOW, ORBIT e FRAME herdam a composição anterior quando possível. Trocar o personagem em foco não deve reiniciar o zoom nem afastar a câmera.
 - TRANSITION: define a duração padrão das próximas transições suaves de foco. O padrão é 0,8 segundo.
 

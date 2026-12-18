@@ -201,7 +201,7 @@ export class FGPAnimRuntime {
 
         case "cameraFollow":
           cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
-          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : cameraFocusFromFrame;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
           cameraFollow = command.actorId || command.targetId;
@@ -215,7 +215,7 @@ export class FGPAnimRuntime {
 
         case "cameraFollowTimed":
           cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
-          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : cameraFocusFromFrame;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
           cameraFollow = command.actorId;
@@ -229,7 +229,7 @@ export class FGPAnimRuntime {
 
         case "cameraFocus":
           cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
-          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : cameraFocusFromFrame;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
           cameraLookAt = command.actorId;
@@ -258,7 +258,7 @@ export class FGPAnimRuntime {
 
         case "cameraOrbit":
           cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
-          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : cameraFocusFromFrame;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
           cameraLookAt = command.actorId;
@@ -280,6 +280,7 @@ export class FGPAnimRuntime {
             fromDolly: cameraDolly
           };
           cameraDolly = 0;
+          cameraZoom = null;
           break;
 
         case "cameraTransition":
@@ -287,7 +288,7 @@ export class FGPAnimRuntime {
 
         case "cameraLookAt":
           cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId || "__origin__";
-          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : cameraFocusFromFrame;
           cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
           cameraFocusFromFollow = Boolean(cameraFollow);
           cameraLookAt = command.actorId || command.targetId;
@@ -343,6 +344,11 @@ export class FGPAnimRuntime {
           cameraFocusFromOrbitDegrees = 0;
           cameraFocusFromFollow = false;
           cameraFocusBlend = 1;
+          // O zoom explícito é uma distância de enquadramento e sobrevive ao movimento absoluto.
+          cameraDolly = 0;
+          cameraPan = 0;
+          cameraTilt = 0;
+          // CAMERA.MOV muda a posição absoluta, mas preserva a orientação ROT existente.
           break;
         }
 

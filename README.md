@@ -74,11 +74,11 @@ As durações iniciais internas são: MOV = 0,75 s; PAUSA sem valor = 0,5 s; tra
 
 ## Exportação MP4
 
-A exportação gera um MP4 H.264 a 30 FPS, usando o canvas 3D da Engine e a proporção selecionada:
+A exportação gera um MP4 H.264 a 30 FPS, usando o canvas 3D da Engine e a proporção selecionada. Em navegadores compatíveis, o arquivo é escrito progressivamente em disco; nos demais, usa BufferTarget em memória:
 
 - 16:9 — 1920 × 1080.
 - 9:16 — 1080 × 1920.
-- Limite atual por exportação: 90 segundos.
+- Sem limite artificial de 90 segundos por exportação. Navegadores com File System Access API transmitem o MP4 diretamente ao arquivo; outros usam memória e podem exigir bastante RAM em vídeos longos.
 - Requer navegador com WebCodecs e acesso à CDN do Mediabunny.
 - A faixa de áudio ainda não está implementada; a exportação atual é visual.
 
