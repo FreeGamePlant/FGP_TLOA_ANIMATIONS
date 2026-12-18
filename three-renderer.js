@@ -52,7 +52,101 @@ rimLight.position.set(-4, -2, -3);
 scene.add(rimLight);
 
 const objects = new Map();
+const speechBubbles = new Map();
 const homePositions = {};
+
+function createSpeechBubble(speakerName, radius) {
+  const bubbleCanvas = document.createElement("canvas");
+  bubbleCanvas.width = 1024;
+  bubbleCanvas.height = 320;
+  const context = bubbleCanvas.getContext("2d");
+  const texture = new THREE.CanvasTexture(bubbleCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  const material = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false
+  });
+  const sprite = new THREE.Sprite(material);
+  sprite.position.set(0, radius + 0.82, 0);
+  sprite.scale.set(3.7, 1.16, 1);
+  sprite.renderOrder = 100;
+  sprite.visible = false;
+
+  return { speakerName, context, texture, sprite, lastText: null };
+}
+
+function updateSpeechBubble(bubble, text) {
+  if (bubble.lastText === text) return;
+
+  const context = bubble.context;
+  context.clearRect(0, 0, 1024, 320);
+
+  context.beginPath();
+  context.moveTo(42, 16);
+  context.lineTo(982, 16);
+  context.quadraticCurveTo(1008, 16, 1008, 42);
+  context.lineTo(1008, 278);
+  context.quadraticCurveTo(1008, 304, 982, 304);
+  context.lineTo(42, 304);
+  context.quadraticCurveTo(16, 304, 16, 278);
+  context.lineTo(16, 42);
+  context.quadraticCurveTo(16, 16, 42, 16);
+  context.closePath();
+  context.fillStyle = "rgba(7, 14, 27, 0.96)";
+  context.fill();
+  context.lineWidth = 5;
+  context.strokeStyle = "rgba(91, 218, 239, 0.96)";
+  context.stroke();
+
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillStyle = "#69e6f4";
+  context.font = "700 36px Arial, sans-serif";
+  context.fillText(bubble.speakerName, 512, 70, 900);
+
+  context.fillStyle = "#f2f7ff";
+  context.font = "600 44px Arial, sans-serif";
+  const words = String(text).replace(/\\s+/g, " ").trim().split(" ");
+  const lines = [];
+  let currentLine = "";
+  let overflow = false;
+
+  for (const word of words) {
+    const candidate = currentLine ? currentLine + " " + word : word;
+    if (context.measureText(candidate).width <= 900) {
+      currentLine = candidate;
+    } else {
+      if (currentLine) lines.push(currentLine);
+      currentLine = word;
+      if (lines.length >= 3) {
+        overflow = true;
+        break;
+      }
+    }
+  }
+
+  if (currentLine && lines.length < 3) lines.push(currentLine);
+  else if (currentLine) overflow = true;
+
+  if (overflow && lines.length) {
+    let lastLine = lines[lines.length - 1];
+    while (lastLine.length > 0 && context.measureText(lastLine + "…").width > 900) {
+      lastLine = lastLine.slice(0, -1);
+    }
+    lines[lines.length - 1] = lastLine + "…";
+  }
+
+  const yPositions = lines.length === 1 ? [190]
+    : lines.length === 2 ? [164, 222]
+      : [142, 194, 246];
+  lines.forEach((line, index) => context.fillText(line, 512, yPositions[index], 900));
+
+  bubble.lastText = text;
+  bubble.texture.needsUpdate = true;
+}
 let hasScriptState = false;
 let exportMode = false;
 let currentState = {
@@ -109,6 +203,10 @@ function createCharacter(model) {
 
   const group = new THREE.Group();
   group.add(sphere);
+  const speechBubble = createSpeechBubble(model.name, model.radius);
+  group.add(speechBubble.sprite);
+  speechBubbles.set(model.id, speechBubble);
+
   group.visible = true;
   scene.add(group);
   objects.set(model.id, group);
@@ -229,8 +327,10 @@ export const rendererAPI = {
 
     for (const [id, object] of objects) {
       const characterState = nextState.characters?.[id];
+      const speechBubble = speechBubbles.get(id);
       if (!characterState) {
         object.visible = false;
+        if (speechBubble) speechBubble.sprite.visible = false;
         continue;
       }
 
@@ -238,6 +338,16 @@ export const rendererAPI = {
       object.position.set(...characterState.position);
       object.scale.set(...characterState.scale);
       object.rotation.set(0, characterState.rotationY || 0, 0);
+
+      if (speechBubble) {
+        const speechText = characterState.speech?.text;
+        if (typeof speechText === "string" && speechText.length > 0) {
+          updateSpeechBubble(speechBubble, speechText);
+          speechBubble.sprite.visible = Boolean(characterState.visible);
+        } else {
+          speechBubble.sprite.visible = false;
+        }
+      }
     }
 
     if (nextState.background) {
