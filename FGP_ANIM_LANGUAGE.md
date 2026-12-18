@@ -165,12 +165,35 @@ A câmera do Live Action é somente visualização. Arraste, roda do mouse e ges
 
 A posição padrão é `0.0.0.9.5`, com campo de visão de 38 graus. Com FOLLOW, a posição configurada é usada como deslocamento relativo ao personagem. Sem FOLLOW ou LOOKAT, a câmera aponta para a origem. Todos os valores são recalculados a partir do tempo do roteiro, garantindo reprodução determinística.
 
+### Direção cinematográfica da câmera
+
+    CAMERA.DOLLY.IN: 3, 1.5
+    CAMERA.DOLLY.OUT: 3, 1.5
+    CAMERA.PAN: 25, 1
+    CAMERA.TILT: -10, 1
+    CAMERA.ORBIT: Photon, 180, 3
+    CAMERA.FOCUS: Photon
+    CAMERA.FOLLOW: Photon, 1.5
+    CAMERA.FRAME: Photon, Photon#2, 1.5
+    CAMERA.TRANSITION: "smooth", 2
+
+- DOLLY.IN/OUT: aproxima ou afasta a câmera pela distância indicada.
+- PAN/TILT: gira a câmera horizontal ou verticalmente pelo ângulo indicado.
+- ORBIT: circula ao redor do personagem pelo ângulo indicado.
+- FOCUS: direciona o olhar da câmera ao personagem; não aplica desfoque óptico.
+- FOLLOW: passa a acompanhar o personagem durante a duração indicada.
+- FRAME: enquadra automaticamente um ou mais personagens durante a duração indicada.
+- TRANSITION: define a duração padrão das próximas transições suaves de foco. O padrão é 0,8 segundo.
+
+Ângulos em graus e durações em segundos. Instâncias como Photon#2 são aceitas.
+
 ### Letterbox
 
     EFFECT.LATTERBOX.INIT
+    EFFECT.LATTERBOX.INIT: 18
     EFFECT.LATTERBOX.EXIT
 
-Ativa e desativa as barras cinematográficas.
+O parâmetro opcional define a altura de cada barra como porcentagem da altura total da tela. O padrão é 12%; valores permitidos vão de 0 a 45. LETTERBOX também é aceito como grafia alternativa. EXIT remove as barras.
 
 ### Tremor de câmera
 
