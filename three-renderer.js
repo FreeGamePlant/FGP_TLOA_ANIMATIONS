@@ -15,7 +15,7 @@ scene.background = new THREE.Color("#070b12");
 const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 200);
 scene.add(camera);
 const cameraTarget = new THREE.Vector3(0, 0, 0);
-const spherical = new THREE.Spherical(9.5, Math.PI / 2, 0);
+const defaultCameraPosition = new THREE.Vector3(0, 0, 9.5);
 
 let renderer;
 try {
@@ -177,6 +177,11 @@ let hasScriptState = false;
 let exportMode = false;
 let currentState = {
   cameraFollow: null,
+  cameraLookAt: null,
+  cameraPosition: [0, 0, 9.5],
+  cameraRotation: null,
+  cameraAngle: 38,
+  cameraZoom: null,
   letterbox: false,
   cameraShake: false,
   transitionOpacity: 0,
@@ -355,11 +360,28 @@ function resizeRenderer() {
 
 function renderScene(time = 0) {
   const followObject = currentState.cameraFollow ? objects.get(currentState.cameraFollow) : null;
-  if (followObject) cameraTarget.copy(followObject.position);
-  else cameraTarget.set(0, 0, 0);
+  const lookObject = currentState.cameraLookAt ? objects.get(currentState.cameraLookAt) : null;
+  const target = new THREE.Vector3(0, 0, 0);
+  if (followObject) target.copy(followObject.position);
+  else if (lookObject) target.copy(lookObject.position);
 
-  const offset = new THREE.Vector3().setFromSpherical(spherical);
-  camera.position.copy(cameraTarget).add(offset);
+  camera.fov = Number(currentState.cameraAngle) || 38;
+  camera.updateProjectionMatrix();
+  const scriptedPosition = Array.isArray(currentState.cameraPosition)
+    ? new THREE.Vector3(...currentState.cameraPosition)
+    : defaultCameraPosition.clone();
+
+  if (followObject) {
+    const offset = scriptedPosition.clone();
+    if (currentState.cameraZoom > 0) offset.setLength(currentState.cameraZoom);
+    camera.position.copy(target).add(offset);
+  } else {
+    camera.position.copy(scriptedPosition);
+    if (currentState.cameraZoom > 0) {
+      const direction = camera.position.clone().sub(target).normalize();
+      camera.position.copy(target).add(direction.multiplyScalar(currentState.cameraZoom));
+    }
+  }
 
   if (currentState.cameraShake) {
     const shakeTime = Number(time) || 0;
@@ -367,7 +389,11 @@ function renderScene(time = 0) {
     camera.position.y += Math.cos(shakeTime * 41) * 0.045;
   }
 
-  camera.lookAt(cameraTarget);
+  if (Array.isArray(currentState.cameraRotation)) {
+    const [x, y, z] = currentState.cameraRotation.map(value => THREE.MathUtils.degToRad(value));
+    camera.rotation.set(x, y, z, "XYZ");
+  } else camera.lookAt(target);
+
   transitionPlane.material.opacity = THREE.MathUtils.clamp(currentState.transitionOpacity || 0, 0, 1);
   topBar.visible = Boolean(currentState.letterbox);
   bottomBar.visible = Boolean(currentState.letterbox);
@@ -458,34 +484,8 @@ const resizeObserver = new ResizeObserver(resizeRenderer);
 resizeObserver.observe(frame);
 resizeRenderer();
 
-let dragging = false;
-let previousPointer = { x: 0, y: 0 };
 
-canvas.addEventListener("pointerdown", event => {
-  dragging = true;
-  previousPointer = { x: event.clientX, y: event.clientY };
-  canvas.setPointerCapture?.(event.pointerId);
-});
-
-canvas.addEventListener("pointermove", event => {
-  if (!dragging) return;
-  const deltaX = event.clientX - previousPointer.x;
-  const deltaY = event.clientY - previousPointer.y;
-  previousPointer = { x: event.clientX, y: event.clientY };
-  spherical.theta -= deltaX * 0.006;
-  spherical.phi = THREE.MathUtils.clamp(spherical.phi - deltaY * 0.006, 0.12, Math.PI - 0.12);
-  renderScene(currentState.time || 0);
-});
-
-function stopDragging() {
-  dragging = false;
-}
-canvas.addEventListener("pointerup", stopDragging);
-canvas.addEventListener("pointercancel", stopDragging);
-canvas.addEventListener("wheel", event => {
-  event.preventDefault();
-  spherical.radius = THREE.MathUtils.clamp(spherical.radius + event.deltaY * 0.012, 3.5, 35);
-  renderScene(currentState.time || 0);
-}, { passive: false });
+canvas.style.cursor = "default";
+canvas.style.touchAction = "auto";
 
 stateLabel.textContent = "● RENDERIZADOR 3D ATIVO · LEGENDAS ATIVAS · 21 PERSONAGENS";
