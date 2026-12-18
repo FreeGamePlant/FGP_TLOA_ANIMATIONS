@@ -44,6 +44,8 @@ Os quatro personagens internos podem ser chamados pelos nomes em inglês ou port
 | neutron | Neutron ou Nêutron |
 | electron | Electron ou Elétron |
 | photon | Photon ou Fóton |
+| quark-up | QuarkUp, Quark-Up ou Up |
+| quark-down | QuarkDown, Quark-Down ou Down |
 
 ## Comandos reconhecidos
 
