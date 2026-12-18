@@ -79,7 +79,7 @@ const subtitleDisplay = createSubtitleDisplay();
 camera.add(subtitleDisplay.sprite);
 
 function wrapSubtitleLine(context, text, maxWidth) {
-  const words = text.trim().split(/\\s+/).filter(Boolean);
+  const words = text.trim().split(/\s+/).filter(Boolean);
   const lines = [];
   let line = "";
 
@@ -144,7 +144,7 @@ function updateSubtitleDisplay(speakerName, text) {
   context.strokeStyle = "rgba(0, 0, 0, 0.72)";
   context.shadowBlur = 5;
 
-  const manualLines = String(text).replace(/\\r\\n?/g, "\\n").split("\\n");
+  const manualLines = String(text).replace(/\r\n?/g, "\\n").split("\n");
   let lines = [];
   for (const manualLine of manualLines) {
     const wrapped = wrapSubtitleLine(context, manualLine, 1450);
