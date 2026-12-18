@@ -406,6 +406,8 @@ function renderScene(time = 0) {
     if (previousFocus) {
       focusOrigin.copy(previousFocus.position);
       hasFocusOrigin = true;
+    } else if (currentState.cameraFocusFrom === "__origin__") {
+      hasFocusOrigin = true;
     }
   }
 
@@ -502,7 +504,9 @@ function renderScene(time = 0) {
     const blend = THREE.MathUtils.clamp(currentState.cameraFollowBlend ?? 1, 0, 1);
     const previousShotOffset = offset.clone();
     previousShotOffset.setLength(Math.max(0.75, previousShotOffset.length() + (currentState.cameraDolly || 0)));
-    const previousShotPosition = viewTarget.clone().add(previousShotOffset);
+    const previousShotPosition = (hasFocusOrigin ? focusOrigin : viewTarget)
+      .clone()
+      .add(previousShotOffset);
     cameraPosition.copy(previousShotPosition.lerp(followedPosition, blend));
   } else {
     cameraPosition.copy(viewTarget).add(offset);
