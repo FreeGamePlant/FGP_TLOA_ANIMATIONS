@@ -527,9 +527,9 @@ test("FOCUS troca o alvo sem reiniciar zoom, dolly ou movimentos de câmera", ()
     "CAMERA.PAN: 12, 0.5",
     "CAMERA.FOCUS: Photon",
     "CAMERA.FOCUS: Photon#2"
-  ].join("\\n"));
+  ].join("\n"));
 
-  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
   runtime.load(compiled);
   runtime.renderAt(compiled.duration);
 
@@ -555,9 +555,9 @@ test("LOOKAT e ORBIT herdam a referência da tomada anterior", () => {
     "CAMERA.FOCUS: Photon",
     "CAMERA.LOOKAT: Photon#2",
     "CAMERA.ORBIT: Photon, 45, 1"
-  ].join("\\n"));
+  ].join("\n"));
 
-  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
   runtime.load(compiled);
   runtime.renderAt(compiled.duration);
 
@@ -565,4 +565,30 @@ test("LOOKAT e ORBIT herdam a referência da tomada anterior", () => {
   assert.equal(state.cameraFocusFrom, "photon#2");
   assert.equal(state.cameraFocusBlend, 1);
   assert.equal(state.cameraOrbit.actorId, "photon");
+});
+
+
+test("FOLLOW temporizado parte da tomada atual em vez de saltar para a origem", () => {
+  let state = null;
+  const renderer = {
+    getHomePositions() { return { photon: [0, 0, 0], "photon#2": [3, 0, 0] }; },
+    applyState(next) { state = next; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  const compiled = compileFGPA([
+    "CREATE.Photon.0.0.0",
+    "CREATE.Photon#2.3.0.0",
+    "CAMERA.FOCUS: Photon",
+    "CAMERA.FOLLOW: Photon#2, 1.5"
+  ].join("\\n"));
+
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\\n"));
+  runtime.load(compiled);
+  runtime.renderAt(compiled.duration);
+
+  assert.equal(state.cameraFollow, "photon#2");
+  assert.equal(state.cameraFocusFrom, "photon");
+  assert.equal(state.cameraFocusBlend, 1);
+  assert.equal(state.cameraFollowBlend, 1);
 });
