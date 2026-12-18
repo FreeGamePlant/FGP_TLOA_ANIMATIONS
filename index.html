@@ -46,7 +46,11 @@
     #codeEditor::placeholder { color: #53627a; }
     .editor-footer { min-height: 34px; padding: 7px 13px; display: flex; justify-content: space-between; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); font-size: 10px; }
     .viewport-tools { display: flex; align-items: center; gap: 7px; }
-    .viewport { position: relative; flex: 1; min-height: 250px; overflow: hidden; display: grid; place-items: center; isolation: isolate; background: radial-gradient(ellipse at 50% 48%, #152d43 0%, #0a1422 42%, #070b12 78%); }
+    .viewport { position: relative; flex: 1; min-height: 250px; overflow: hidden; display: grid; place-items: center; isolation: isolate; background: #070b12; padding: 12px; }
+    .scene-frame { position: relative; flex: none; overflow: hidden; isolation: isolate; border: 1px solid #42647c; border-radius: 3px; background: radial-gradient(ellipse at 50% 48%, #152d43 0%, #0a1422 42%, #070b12 78%); box-shadow: 0 12px 45px #0009, 0 0 24px #42d9ed18; }
+    .ratio-tools { display: flex; align-items: center; gap: 5px; }
+    .ratio-btn { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #111b29; color: #9aabc0; font-size: 10px; font-weight: 800; }
+    .ratio-btn.active { color: #06131a; border-color: var(--cyan); background: var(--cyan); }
     .viewport::before { content: ""; position: absolute; inset: 0; opacity: .42; background-image: radial-gradient(#b6d9ff 1px,transparent 1.3px); background-size: 73px 67px; background-position: 12px 8px; }
     .viewport::after { content: ""; position: absolute; width: min(65%,560px); aspect-ratio: 1; border: 1px solid #3b789255; border-radius: 50%; box-shadow: 0 0 80px #287cb022,inset 0 0 70px #287cb018; }
     .stage-grid { position: absolute; width: 90%; height: 42%; bottom: 9%; transform: perspective(420px) rotateX(62deg); transform-origin: bottom; opacity: .25; background-image: linear-gradient(#55b8d8 1px,transparent 1px),linear-gradient(90deg,#55b8d8 1px,transparent 1px); background-size: 34px 34px; mask-image: linear-gradient(to top,black,transparent); }
@@ -120,18 +124,20 @@
     <section class="panel preview-panel">
       <div class="panel-head">
         <div class="panel-title"><span class="dot" style="background:var(--green)"></span> LIVE ACTION</div>
-        <div class="viewport-tools"><span class="muted">SCENE VIEW · 3D</span><button class="btn" id="fullscreenBtn" title="Tela cheia">⛶</button></div>
+        <div class="viewport-tools"><div class="ratio-tools" aria-label="Proporção da tela"><button class="ratio-btn active" data-ratio="16:9" id="ratio169" aria-pressed="true">16:9</button><button class="ratio-btn" data-ratio="9:16" id="ratio916" aria-pressed="false">9:16</button></div><button class="btn" id="fullscreenBtn" title="Tela cheia">⛶</button></div>
       </div>
       <div class="viewport" id="viewport">
-        <div class="stage-grid"></div>
-        <div class="atom-scene" aria-label="Prévia visual provisória de um átomo 3D">
-          <div class="orbit"><span class="electron"></span></div>
-          <div class="orbit two"><span class="electron"></span></div>
-          <div class="orbit three"><span class="electron"></span></div>
-          <div class="nucleus"></div>
+        <div class="scene-frame" id="sceneFrame">
+          <div class="stage-grid"></div>
+          <div class="atom-scene" aria-label="Prévia visual provisória de um átomo 3D">
+            <div class="orbit"><span class="electron"></span></div>
+            <div class="orbit two"><span class="electron"></span></div>
+            <div class="orbit three"><span class="electron"></span></div>
+            <div class="nucleus"></div>
+          </div>
+          <div class="scene-state" id="sceneState">● AGUARDANDO SCRIPT</div>
+          <div class="scene-caption">TLOA ATOM ANIMATIONS · 3D VIEWPORT</div>
         </div>
-        <div class="scene-state" id="sceneState">● AGUARDANDO SCRIPT</div>
-        <div class="scene-caption">TLOA ATOM ANIMATIONS · 3D VIEWPORT</div>
       </div>
       <div class="transport">
         <button class="btn" id="toStartBtn" title="Início">|◀</button>
@@ -159,6 +165,34 @@
   const fileName = document.getElementById('fileName');
   const statusMessage = document.getElementById('statusMessage');
   const sceneState = document.getElementById('sceneState');
+  const viewport = document.getElementById('viewport');
+  const sceneFrame = document.getElementById('sceneFrame');
+  let selectedRatio = "16:9";
+
+  function fitSceneFrame() {
+    const availableWidth = Math.max(0, viewport.clientWidth - 24);
+    const availableHeight = Math.max(0, viewport.clientHeight - 24);
+    const ratio = selectedRatio === "16:9" ? 16 / 9 : 9 / 16;
+    let width = availableWidth;
+    let height = width / ratio;
+    if (height > availableHeight) { height = availableHeight; width = height * ratio; }
+    sceneFrame.style.width = Math.floor(width) + "px";
+    sceneFrame.style.height = Math.floor(height) + "px";
+  }
+
+  function setRatio(ratio) {
+    selectedRatio = ratio;
+    document.querySelectorAll(".ratio-btn").forEach(button => {
+      const active = button.dataset.ratio === ratio;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    fitSceneFrame();
+    statusMessage.textContent = "Proporção da cena: " + ratio;
+  }
+  document.getElementById("ratio169").addEventListener("click", () => setRatio("16:9"));
+  document.getElementById("ratio916").addEventListener("click", () => setRatio("9:16"));
+  window.addEventListener("resize", fitSceneFrame);
 
   function updateEditorInfo() {
     const lines = editor.value.split('\n').length;
@@ -258,10 +292,11 @@
     statusMessage.textContent = 'Fim da timeline — duração será definida pelo interpretador.';
   });
   document.getElementById('fullscreenBtn').addEventListener('click', () => {
-    const viewport = document.getElementById('viewport');
     if (!document.fullscreenElement) viewport.requestFullscreen?.();
     else document.exitFullscreen?.();
   });
+  document.addEventListener("fullscreenchange", fitSceneFrame);
+  fitSceneFrame();
   updateEditorInfo();
 </script>
 </body>
