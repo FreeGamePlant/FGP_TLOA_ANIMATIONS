@@ -36,7 +36,7 @@ A transição replacement também dura 0,8 segundo. A cena antiga sai lateralmen
 
 ## Personagens
 
-Os treze personagens internos podem ser chamados pelos nomes aceitos abaixo:
+Os vinte e um personagens internos podem ser chamados pelos nomes aceitos abaixo:
 
 | ID | Nome aceito |
 |---|---|
@@ -53,6 +53,37 @@ Os treze personagens internos podem ser chamados pelos nomes aceitos abaixo:
 | anti-quark-down | AntiQuarkDown ou Anti-Quark Down |
 | neutrino | Neutrino |
 | anti-neutrino | AntiNeutrino ou Anti-Neutrino |
+| gluon-red-antigreen | GluonRedAntiGreen |
+| gluon-red-antiblue | GluonRedAntiBlue |
+| gluon-green-antired | GluonGreenAntiRed |
+| gluon-green-antiblue | GluonGreenAntiBlue |
+| gluon-blue-antired | GluonBlueAntiRed |
+| gluon-blue-antigreen | GluonBlueAntiGreen |
+| gluon-neutral-1 | GluonNeutral1 |
+| gluon-neutral-2 | GluonNeutral2 |
+
+### Estados de cor dos glúons
+
+Os oito estados são personagens distintos na linguagem, mas compartilham o mesmo modelo visual de laço energético. As cores abaixo são uma convenção artística para diferenciá-los; não significam que cada glúon tenha uma cor visível literal.
+
+| Estado | Nome na FGP Anim | Estado quântico representado |
+|---|---|---|
+| g₁ | GluonRedAntiGreen | r anti-g |
+| g₂ | GluonRedAntiBlue | r anti-b |
+| g₃ | GluonGreenAntiRed | g anti-r |
+| g₄ | GluonGreenAntiBlue | g anti-b |
+| g₅ | GluonBlueAntiRed | b anti-r |
+| g₆ | GluonBlueAntiGreen | b anti-g |
+| g₇ | GluonNeutral1 | (r anti-r − g anti-g) / √2 |
+| g₈ | GluonNeutral2 | (r anti-r + g anti-g − 2b anti-b) / √6 |
+
+Exemplo:
+
+    CREATE.GluonRedAntiGreen.-1.0.0
+    CREATE.GluonBlueAntiRed.1.0.0
+    CREATE.GluonNeutral1.0.0.0
+
+Cada variante aceita os comandos normais de personagem, como ASK, PAUSA, MOV, OCULT e TOLOOK.
 
 ## Comandos reconhecidos
 
