@@ -12,6 +12,7 @@ Engine de animação da série TLOA, desenvolvida pela Free Game Plant.
 - three-renderer.js — renderizador 3D Three.js, câmera e efeitos visuais.
 - video-exporter.js — exportação MP4 no navegador usando Mediabunny.
 - FGP_ANIM_LANGUAGE.md — referência da sintaxe inicial da linguagem.
+- Episodes/Episode-001-O-Inicio-de-Tudo.fgpa — roteiro do primeiro episódio TLOA.
 - Assets/Characters/ — modelos internos e futuras expressões dos personagens.
 
 ## Personagens iniciais
@@ -58,7 +59,7 @@ Comandos reconhecidos nesta versão:
 - SCENE.REGION / SCENE.ENDREGION
 - SCENE.TRANSITION: "suave" e SCENE.TRANSITION.Dir/Esc: "replacement"
 - BKG.COLOR
-- CREATE
+- CREATE (inclui instâncias independentes com `Personagem#id`)
 - ASK / PAUSA
 - MOV
 - OCULT
