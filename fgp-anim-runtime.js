@@ -63,6 +63,9 @@ export class FGPAnimRuntime {
     let cameraFrame = null;
     let cameraFollowBlend = 1;
     let cameraFocusFrom = null;
+    let cameraFocusFromFrame = null;
+    let cameraFocusFromOrbitDegrees = 0;
+    let cameraFocusFromFollow = false;
     let cameraFocusBlend = 1;
     let cameraFocusDistance = null;
     let cameraShake = false;
@@ -114,6 +117,9 @@ export class FGPAnimRuntime {
         cameraFrame = null;
         cameraFollowBlend = 1;
         cameraFocusFrom = null;
+        cameraFocusFromFrame = null;
+        cameraFocusFromOrbitDegrees = 0;
+        cameraFocusFromFollow = false;
         cameraFocusBlend = 1;
         cameraFocusDistance = null;
         cameraShake = false;
@@ -187,33 +193,45 @@ export class FGPAnimRuntime {
           break;
 
         case "cameraFollow":
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
+          cameraFocusFromFollow = Boolean(cameraFollow);
           cameraFollow = command.actorId || command.targetId;
           cameraLookAt = null;
           cameraOrbit = null;
           cameraFrame = null;
-          cameraFocusFrom = null;
           cameraFocusDistance = null;
+          cameraFocusBlend = 1;
           cameraFollowBlend = 1;
           break;
 
         case "cameraFollowTimed":
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
+          cameraFocusFromFollow = Boolean(cameraFollow);
           cameraFollow = command.actorId;
           cameraLookAt = null;
           cameraOrbit = null;
           cameraFrame = null;
-          cameraFocusFrom = null;
           cameraFocusDistance = null;
-          cameraFollowBlend = smoothstep((time - command.start) / command.duration);
+          cameraFocusBlend = smoothstep((time - command.start) / command.duration);
+          cameraFollowBlend = cameraFocusBlend;
           break;
 
         case "cameraFocus":
-          cameraFocusFrom = cameraLookAt || cameraFollow;
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
+          cameraFocusFromFollow = Boolean(cameraFollow);
           cameraLookAt = command.actorId;
           cameraFollow = null;
           cameraOrbit = null;
           cameraRotation = null;
           cameraFrame = null;
-          cameraFocusDistance = 5.2;
+          // FOCUS troca o alvo, não a distância da câmera. O zoom/dolly atual é preservado.
+          cameraFocusDistance = null;
           cameraFocusBlend = smoothstep((time - command.start) / command.duration);
           break;
 
@@ -232,26 +250,23 @@ export class FGPAnimRuntime {
           break;
 
         case "cameraOrbit":
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
+          cameraFocusFromFollow = Boolean(cameraFollow);
           cameraLookAt = command.actorId;
           cameraFollow = null;
           cameraFrame = null;
-          cameraFocusFrom = null;
           cameraFocusDistance = null;
+          cameraFocusBlend = smoothstep((time - command.start) / command.duration);
           cameraRotation = null;
           cameraOrbit = { actorId: command.actorId, degrees: command.degrees * smoothstep((time - command.start) / command.duration) };
           break;
 
         case "cameraFrame":
-          cameraLookAt = null;
-          cameraFollow = null;
-          cameraOrbit = null;
-          cameraFocusFrom = null;
+          // Mantém a tomada anterior como ponto de partida; FRAME faz a transição
+          // da composição atual para o enquadramento calculado, sem resetar o zoom.
           cameraFocusDistance = null;
-          cameraRotation = null;
-          cameraDolly = 0;
-          cameraPan = 0;
-          cameraTilt = 0;
-          cameraZoom = null;
           cameraFrame = { targets: command.targets, progress: smoothstep((time - command.start) / command.duration) };
           break;
 
@@ -259,10 +274,14 @@ export class FGPAnimRuntime {
           break;
 
         case "cameraLookAt":
+          cameraFocusFrom = cameraLookAt || cameraFollow || cameraOrbit?.actorId;
+          cameraFocusFromFrame = cameraFrame?.targets ? [...cameraFrame.targets] : null;
+          cameraFocusFromOrbitDegrees = cameraOrbit?.degrees || 0;
+          cameraFocusFromFollow = Boolean(cameraFollow);
           cameraLookAt = command.actorId || command.targetId;
           cameraOrbit = null;
           cameraFrame = null;
-          cameraFocusFrom = null;
+          cameraFocusBlend = 1;
           cameraFocusDistance = null;
           break;
 
@@ -278,6 +297,10 @@ export class FGPAnimRuntime {
           cameraOrbit = null;
           cameraFrame = null;
           cameraFocusFrom = null;
+          cameraFocusFromFrame = null;
+          cameraFocusFromOrbitDegrees = 0;
+          cameraFocusFromFollow = false;
+          cameraFocusBlend = 1;
           cameraFocusDistance = null;
           break;
 
@@ -300,8 +323,14 @@ export class FGPAnimRuntime {
         case "cameraMove": {
           const progress = smoothstep((time - command.start) / command.duration);
           cameraPosition = cameraPosition.map((value, index) => mix(value, command.vector[index], progress));
+          cameraFollow = null;
           cameraOrbit = null;
           cameraFrame = null;
+          cameraFocusFrom = null;
+          cameraFocusFromFrame = null;
+          cameraFocusFromOrbitDegrees = 0;
+          cameraFocusFromFollow = false;
+          cameraFocusBlend = 1;
           break;
         }
 
@@ -341,6 +370,9 @@ export class FGPAnimRuntime {
       cameraFrame,
       cameraFollowBlend,
       cameraFocusFrom,
+      cameraFocusFromFrame,
+      cameraFocusFromOrbitDegrees,
+      cameraFocusFromFollow,
       cameraFocusBlend,
       cameraFocusDistance,
       letterbox,
