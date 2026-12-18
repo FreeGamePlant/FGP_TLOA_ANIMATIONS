@@ -49,6 +49,11 @@ export class FGPAnimRuntime {
 
     let background = DEFAULT_BACKGROUND;
     let cameraFollow = null;
+    let cameraLookAt = null;
+    let cameraPosition = [0, 0, 9.5];
+    let cameraRotation = null;
+    let cameraAngle = 38;
+    let cameraZoom = null;
     let letterbox = false;
     let cameraShake = false;
     let transitionOpacity = 0;
@@ -85,6 +90,11 @@ export class FGPAnimRuntime {
         }
         background = DEFAULT_BACKGROUND;
         cameraFollow = null;
+        cameraLookAt = null;
+        cameraPosition = [0, 0, 9.5];
+        cameraRotation = null;
+        cameraAngle = 38;
+        cameraZoom = null;
         letterbox = false;
         cameraShake = false;
         lookTargets.clear();
@@ -157,8 +167,34 @@ export class FGPAnimRuntime {
           break;
 
         case "cameraFollow":
-          cameraFollow = command.targetId;
+          cameraFollow = command.actorId || command.targetId;
           break;
+
+        case "cameraLookAt":
+          cameraLookAt = command.actorId || command.targetId;
+          break;
+
+        case "cameraPosition":
+          cameraPosition = [...command.vector];
+          break;
+
+        case "cameraRotation":
+          cameraRotation = [...command.vector];
+          break;
+
+        case "cameraAngle":
+          cameraAngle = command.value;
+          break;
+
+        case "cameraZoom":
+          cameraZoom = command.value;
+          break;
+
+        case "cameraMove": {
+          const progress = smoothstep((time - command.start) / command.duration);
+          cameraPosition = cameraPosition.map((value, index) => mix(value, command.vector[index], progress));
+          break;
+        }
 
         case "letterbox":
           letterbox = command.enabled;
@@ -183,6 +219,11 @@ export class FGPAnimRuntime {
       characters,
       background,
       cameraFollow,
+      cameraLookAt,
+      cameraPosition,
+      cameraRotation,
+      cameraAngle,
+      cameraZoom,
       letterbox,
       cameraShake,
       transitionOpacity,
