@@ -148,8 +148,24 @@ test("reconhece Neutrino e Anti-Neutrino", () => {
   );
 });
 
+
+test("reconhece os oito estados de cor dos glúons", () => {
+  const names = ["GluonRedAntiGreen", "GluonRedAntiBlue", "GluonGreenAntiRed", "GluonGreenAntiBlue", "GluonBlueAntiRed", "GluonBlueAntiGreen", "GluonNeutral1", "GluonNeutral2"];
+  const result = compileFGPA([
+    "SCENE.REGION",
+    ...names.map((name, index) => `CREATE.${name}.${index - 3}.0.0`),
+    "SCENE.ENDREGION"
+  ].join("\\n"));
+
+  assert.equal(result.valid, true);
+  assert.deepEqual(
+    result.commands.filter(command => command.type === "create").map(command => command.characterId),
+    ["gluon-red-antigreen", "gluon-red-antiblue", "gluon-green-antired", "gluon-green-antiblue", "gluon-blue-antired", "gluon-blue-antigreen", "gluon-neutral-1", "gluon-neutral-2"]
+  );
+});
+
 test("informa a linha de um personagem desconhecido", () => {
-  const result = compileFGPA("CREATE.Gluon.0.0.0");
+  const result = compileFGPA("CREATE.HiggsBoson.0.0.0");
   assert.equal(result.valid, false);
   assert.equal(result.errors[0].line, 1);
 });
