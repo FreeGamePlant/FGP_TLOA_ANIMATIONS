@@ -339,7 +339,7 @@ test("runtime mantém posições e falas independentes entre instâncias", () =>
 
 test("compila os comandos programáveis de câmera e instâncias", () => {
   const result = compileFGPA([
-    "CAMERA.POS: 0.0.0.10",
+    "CAMERA.POS: 0.0.10",
     "CAMERA.ROT: 0.0.0",
     "CAMERA.ANGLE: 50",
     "CREATE.Photon.0.0.0",
@@ -347,7 +347,7 @@ test("compila os comandos programáveis de câmera e instâncias", () => {
     "CAMERA.FOLLOW.Photon",
     "CAMERA.LOOKAT: Photon#2",
     "CAMERA.ZOOM: 6",
-    "CAMERA.MOV: 0.0.2.8"
+    "CAMERA.MOV: 0.2.8"
   ].join("\n"));
   assert.equal(result.valid, true, result.errors.map(issue => issue.message).join("\n"));
   assert.deepEqual(result.commands.find(command => command.type === "cameraPosition").vector, [0, 0, 10]);
@@ -368,13 +368,13 @@ test("runtime envia estado completo de câmera ao renderizador", () => {
   };
   const runtime = new FGPAnimRuntime(renderer);
   runtime.load(compileFGPA([
-    "CAMERA.POS: 0.0.0.10",
+    "CAMERA.POS: 0.0.10",
     "CAMERA.ROT: 0.0.0",
     "CAMERA.ANGLE: 50",
     "CAMERA.FOLLOW.Photon",
     "CAMERA.LOOKAT: Photon",
     "CAMERA.ZOOM: 6",
-    "CAMERA.MOV: 0.0.2.8"
+    "CAMERA.MOV: 0.2.8"
   ].join("\n")));
   runtime.renderAt(0.75);
   assert.deepEqual(capturedState.cameraPosition, [0, 2, 8]);
