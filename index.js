@@ -439,7 +439,7 @@ const rendererReady = import("./three-renderer.js").then(({ rendererAPI: api }) 
   rendererAPI = api;
   runtime = new FGPAnimRuntime(rendererAPI);
   engineStatus.textContent = "● ENGINE ONLINE";
-  sceneState.textContent = "● RENDERIZADOR 3D ATIVO · 6 PERSONAGENS";
+  sceneState.textContent = "● RENDERIZADOR 3D ATIVO · 11 PERSONAGENS";
   statusMessage.textContent = "Engine pronta · arraste para orbitar e use o scroll para aproximar.";
   return rendererAPI;
 }).catch(error => {
