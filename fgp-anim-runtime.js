@@ -212,17 +212,22 @@ export class FGPAnimRuntime {
           const previous = actor.position;
           actor.position = previous.map((value, index) => mix(value, target[index], progress));
 
-          const jumpArc = Math.sin(Math.PI * rawProgress);
-          const edgeSquash = Math.max(
-            1 - smoothstep(rawProgress / 0.18),
-            smoothstep((rawProgress - 0.82) / 0.18)
-          );
-          actor.jumpHeight = 0.62 * jumpArc;
-          actor.jumpScale = [
-            1 + 0.12 * edgeSquash - 0.035 * jumpArc,
-            1 - 0.17 * edgeSquash + 0.11 * jumpArc,
-            1 + 0.12 * edgeSquash - 0.035 * jumpArc
-          ];
+          if (rawProgress >= 1) {
+            actor.jumpHeight = 0;
+            actor.jumpScale = [1, 1, 1];
+          } else {
+            const jumpArc = Math.sin(Math.PI * rawProgress);
+            const edgeSquash = Math.max(
+              1 - smoothstep(rawProgress / 0.18),
+              smoothstep((rawProgress - 0.82) / 0.18)
+            );
+            actor.jumpHeight = 0.62 * jumpArc;
+            actor.jumpScale = [
+              1 + 0.12 * edgeSquash - 0.035 * jumpArc,
+              1 - 0.17 * edgeSquash + 0.11 * jumpArc,
+              1 + 0.12 * edgeSquash - 0.035 * jumpArc
+            ];
+          }
           break;
         }
 
