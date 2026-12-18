@@ -42,7 +42,8 @@ export class FGPAnimRuntime {
         position: [...position],
         visible: false,
         scale: [1, 1, 1],
-        rotationY: 0
+        rotationY: 0,
+        speech: null
       };
     }
 
@@ -52,15 +53,34 @@ export class FGPAnimRuntime {
     let cameraShake = false;
     let transitionOpacity = 0;
     const lookTargets = new Map();
+    let incomingReplacement = null;
 
     for (const command of this.compilation.commands) {
       if (command.start > time) break;
+
+      if (command.type === "replacement") {
+        const phaseDuration = command.duration / 2;
+        const exitSign = command.direction === "Dir" ? 1 : -1;
+        const progress = smoothstep((time - command.start) / phaseDuration);
+
+        for (const character of Object.values(characters)) {
+          if (character.visible) character.position[0] += exitSign * 7 * progress;
+        }
+
+        incomingReplacement = {
+          direction: command.direction,
+          start: command.start + phaseDuration,
+          duration: phaseDuration
+        };
+        continue;
+      }
 
       if (command.type === "sceneStart") {
         for (const id of Object.keys(characters)) {
           characters[id].visible = false;
           characters[id].scale = [1, 1, 1];
           characters[id].rotationY = 0;
+          characters[id].speech = null;
           characters[id].position = [...(this.homePositions[id] || [0, 0, 0])];
         }
         background = DEFAULT_BACKGROUND;
@@ -93,17 +113,23 @@ export class FGPAnimRuntime {
         case "create":
           if (actor) {
             actor.position = [...command.position];
+            if (incomingReplacement) {
+              const progress = smoothstep((time - incomingReplacement.start) / incomingReplacement.duration);
+              const entrySign = incomingReplacement.direction === "Dir" ? -1 : 1;
+              actor.position[0] += entrySign * 7 * (1 - progress);
+            }
             actor.visible = true;
           }
           break;
 
-        case "asking": {
+        case "ask": {
           if (!actor) break;
-          const progress = (time - command.start) / command.duration;
-          if (progress >= 0 && progress <= 1) {
-            const pulse = Math.sin((time - command.start) * Math.PI * 9);
+          const elapsed = time - command.start;
+          if (elapsed >= 0 && elapsed < command.duration) {
+            const pulse = Math.sin(elapsed * Math.PI * 9);
             const stretch = 0.11 * pulse;
             actor.scale = [1 - stretch * 0.55, 1 + stretch, 1 - stretch * 0.55];
+            actor.speech = { text: command.text };
           }
           break;
         }
