@@ -1,0 +1,172 @@
+const DEFAULT_BACKGROUND = "#070b12";
+
+function mix(a, b, amount) {
+  return a + (b - a) * amount;
+}
+
+function smoothstep(value) {
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (3 - 2 * t);
+}
+
+export class FGPAnimRuntime {
+  constructor(renderer) {
+    if (!renderer) throw new Error("O renderizador 3D é obrigatório.");
+    this.renderer = renderer;
+    this.compilation = null;
+    this.duration = 0;
+    this.currentTime = 0;
+    this.homePositions = renderer.getHomePositions();
+  }
+
+  load(compilation) {
+    if (!compilation || !compilation.valid) {
+      throw new Error("Não é possível executar um script com erros.");
+    }
+    this.compilation = compilation;
+    this.duration = compilation.duration;
+    this.currentTime = 0;
+    this.homePositions = this.renderer.getHomePositions();
+    this.renderAt(0);
+    return this.duration;
+  }
+
+  renderAt(seconds) {
+    if (!this.compilation) return;
+    const time = Math.max(0, Math.min(Number(seconds) || 0, Math.max(this.duration, 0)));
+    this.currentTime = time;
+
+    const characters = {};
+    for (const [id, position] of Object.entries(this.homePositions)) {
+      characters[id] = {
+        position: [...position],
+        visible: false,
+        scale: [1, 1, 1],
+        rotationY: 0
+      };
+    }
+
+    let background = DEFAULT_BACKGROUND;
+    let cameraFollow = null;
+    let letterbox = false;
+    let cameraShake = false;
+    let transitionOpacity = 0;
+    const lookTargets = new Map();
+
+    for (const command of this.compilation.commands) {
+      if (command.start > time) break;
+
+      if (command.type === "sceneStart") {
+        for (const id of Object.keys(characters)) {
+          characters[id].visible = false;
+          characters[id].scale = [1, 1, 1];
+          characters[id].rotationY = 0;
+          characters[id].position = [...(this.homePositions[id] || [0, 0, 0])];
+        }
+        background = DEFAULT_BACKGROUND;
+        cameraFollow = null;
+        letterbox = false;
+        cameraShake = false;
+        lookTargets.clear();
+        continue;
+      }
+
+      if (command.type === "transition") {
+        const progress = (time - command.start) / command.duration;
+        if (progress >= 0 && progress <= 1) {
+          transitionOpacity = Math.sin(Math.PI * progress);
+        }
+        continue;
+      }
+
+      const actor = command.characterId ? characters[command.characterId] : null;
+
+      switch (command.type) {
+        case "sceneEnd":
+        case "pause":
+          break;
+
+        case "background":
+          background = command.color;
+          break;
+
+        case "create":
+          if (actor) {
+            actor.position = [...command.position];
+            actor.visible = true;
+          }
+          break;
+
+        case "asking": {
+          if (!actor) break;
+          actor.visible = true;
+          const progress = (time - command.start) / command.duration;
+          if (progress >= 0 && progress <= 1) {
+            const pulse = Math.sin((time - command.start) * Math.PI * 9);
+            const stretch = 0.11 * pulse;
+            actor.scale = [1 - stretch * 0.55, 1 + stretch, 1 - stretch * 0.55];
+          }
+          break;
+        }
+
+        case "move": {
+          if (!actor) break;
+          actor.visible = true;
+          const progress = smoothstep((time - command.start) / command.duration);
+          const target = command.position;
+          const previous = actor.position;
+          actor.position = previous.map((value, index) => mix(value, target[index], progress));
+          break;
+        }
+
+        case "hide":
+          if (actor) actor.visible = false;
+          break;
+
+        case "lookAt":
+          if (actor) lookTargets.set(command.characterId, command.targetId);
+          break;
+
+        case "cameraFollow":
+          cameraFollow = command.targetId;
+          break;
+
+        case "letterbox":
+          letterbox = command.enabled;
+          break;
+
+        case "cameraShake":
+          cameraShake = command.enabled;
+          break;
+      }
+    }
+
+    for (const [actorId, targetId] of lookTargets) {
+      const actor = characters[actorId];
+      const target = characters[targetId];
+      if (!actor || !target) continue;
+      const dx = target.position[0] - actor.position[0];
+      const dz = target.position[2] - actor.position[2];
+      actor.rotationY = Math.atan2(dx, dz);
+    }
+
+    this.renderer.applyState({
+      characters,
+      background,
+      cameraFollow,
+      letterbox,
+      cameraShake,
+      transitionOpacity,
+      time
+    });
+    this.renderer.render(time);
+  }
+
+  getDuration() {
+    return this.duration;
+  }
+
+  getCurrentTime() {
+    return this.currentTime;
+  }
+}
