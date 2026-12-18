@@ -62,6 +62,17 @@ Os vinte e um personagens internos podem ser chamados pelos nomes aceitos abaixo
 | gluon-neutral-1 | GluonNeutral1 |
 | gluon-neutral-2 | GluonNeutral2 |
 
+### Instâncias de personagens
+
+É possível criar mais de um personagem do mesmo tipo na mesma cena usando um identificador após `#`. Cada instância tem posição, movimento, fala e visibilidade independentes:
+
+    CREATE.Photon#1.-1.0.0
+    CREATE.Photon#2.1.0.0
+    Photon#1.ASK: "Sou o primeiro fóton!", 1.5
+    Photon#2.ASK: "E eu sou o segundo!", 1.5
+
+O identificador pode conter letras, números, `_` e `-`. Use exatamente o mesmo nome da instância em todos os comandos dela. Sem `#identificador`, o comando continua apontando para a instância padrão daquele tipo. O nome da instância também aparece junto ao nome do personagem na legenda.
+
 ### Estados de cor dos glúons
 
 Os oito estados são personagens distintos na linguagem, mas compartilham o mesmo modelo visual de laço energético. As cores abaixo são uma convenção artística para diferenciá-los; não significam que cada glúon tenha uma cor visível literal.
@@ -160,6 +171,7 @@ Ativa e desativa o tremor de câmera.
 - Coordenadas usam três números separados por pontos: X.Y.Z.
 - O editor informa erros e avisos com o número da linha.
 - O comando CREATE é necessário para colocar um personagem na cena após o início de uma região.
+- Instâncias adicionais usam `Personagem#id`; cada instância deve receber seu próprio CREATE antes dos comandos de ação.
 - Comandos desconhecidos ou argumentos inválidos impedem a execução.
 
 ## Comportamentos iniciais do motor
