@@ -13,7 +13,7 @@ import { compileFGPA } from "./fgp-anim-parser.js";
 import { FGPAnimRuntime } from "./fgp-anim-runtime.js";
 import { exportAnimationToMp4 } from "./video-exporter.js";
 
-export const CHARACTERS = Object.freeze([proton, neutron, electron, photon, quarkUp, quarkDown]);
+export const CHARACTERS = Object.freeze([proton, neutron, electron, photon, quarkUp, quarkDown, antiProton, antiNeutron, positron, antiQuarkUp, antiQuarkDown]);
 
 const editor = document.getElementById("codeEditor");
 const lineNumbers = document.getElementById("lineNumbers");
