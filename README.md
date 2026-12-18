@@ -31,8 +31,16 @@ Engine de animação da série TLOA, desenvolvida pela Free Game Plant.
 | Anti-Quark Down | Esfera laranja | +d |
 | Neutrino | Esfera ciano pequena | ν |
 | Anti-Neutrino | Esfera magenta pequena | ν̅ |
+| Glúon Vermelho–Antiverde | Laço energético | g₁ |
+| Glúon Vermelho–Antiazul | Laço energético | g₂ |
+| Glúon Verde–Antivermelho | Laço energético | g₃ |
+| Glúon Verde–Antiazul | Laço energético | g₄ |
+| Glúon Azul–Antivermelho | Laço energético | g₅ |
+| Glúon Azul–Antiverde | Laço energético | g₆ |
+| Glúon Neutro 1 | Laço energético | g₇ |
+| Glúon Neutro 2 | Laço energético | g₈ |
 
-Os treze modelos são cadastrados dentro do repositório. As pastas expressions estão preparadas para receber as artes fornecidas pelo criador; a Engine não gera rostos automaticamente.
+Os vinte e um modelos são cadastrados dentro do repositório. As pastas expressions estão preparadas para receber as artes fornecidas pelo criador; a Engine não gera rostos automaticamente.
 
 ## Interface
 
@@ -59,7 +67,7 @@ Comandos reconhecidos nesta versão:
 - EFFECT.LATTERBOX.INIT / EXIT
 - EFFECT.CAMERASHAKE.INIT / EXIT
 
-Consulte FGP_ANIM_LANGUAGE.md para exemplos, nomes aceitos, regras e padrões de duração.
+Os oito estados de glúon usam variantes próprias do comando CREATE. Consulte FGP_ANIM_LANGUAGE.md para exemplos, nomes aceitos, regras e padrões de duração.
 
 As durações iniciais internas são: MOV = 0,75 s; PAUSA sem valor = 0,5 s; transição suave = 0,8 s; replacement = 0,8 s. ASK recebe o texto da fala e sua duração em segundos. Consulte FGP_ANIM_LANGUAGE.md para a gramática completa.
 
