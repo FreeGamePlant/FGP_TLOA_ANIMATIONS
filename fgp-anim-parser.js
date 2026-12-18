@@ -291,7 +291,7 @@ export function compileFGPA(source) {
       }
     }
 
-    const legacyCameraMatch = line.match(/^CAMERA\.FOLLOW\.([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\.POS\.ANGLE\\s*:\\s*$/i);
+    const legacyCameraMatch = line.match(/^CAMERA\.FOLLOW\.([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\.POS\.ANGLE\s*:\s*$/i);
     if (legacyCameraMatch) {
       const targetId = resolveCharacter(legacyCameraMatch[1]);
       if (!targetId) addIssue(errors, lineNumber, "CAMERA.FOLLOW aponta para um personagem não cadastrado.");
