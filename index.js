@@ -9,11 +9,13 @@ import { characterModel as antiNeutron } from "./Assets/Characters/AntiNeutron/m
 import { characterModel as positron } from "./Assets/Characters/Positron/model.js";
 import { characterModel as antiQuarkUp } from "./Assets/Characters/AntiQuarkUp/model.js";
 import { characterModel as antiQuarkDown } from "./Assets/Characters/AntiQuarkDown/model.js";
+import { characterModel as neutrino } from "./Assets/Characters/Neutrino/model.js";
+import { characterModel as antiNeutrino } from "./Assets/Characters/AntiNeutrino/model.js";
 import { compileFGPA } from "./fgp-anim-parser.js";
 import { FGPAnimRuntime } from "./fgp-anim-runtime.js";
 import { exportAnimationToMp4 } from "./video-exporter.js";
 
-export const CHARACTERS = Object.freeze([proton, neutron, electron, photon, quarkUp, quarkDown, antiProton, antiNeutron, positron, antiQuarkUp, antiQuarkDown]);
+export const CHARACTERS = Object.freeze([proton, neutron, electron, photon, quarkUp, quarkDown, antiProton, antiNeutron, positron, antiQuarkUp, antiQuarkDown, neutrino, antiNeutrino]);
 
 const editor = document.getElementById("codeEditor");
 const lineNumbers = document.getElementById("lineNumbers");
@@ -439,7 +441,7 @@ const rendererReady = import("./three-renderer.js").then(({ rendererAPI: api }) 
   rendererAPI = api;
   runtime = new FGPAnimRuntime(rendererAPI);
   engineStatus.textContent = "● ENGINE ONLINE";
-  sceneState.textContent = "● RENDERIZADOR 3D ATIVO · 11 PERSONAGENS";
+  sceneState.textContent = "● RENDERIZADOR 3D ATIVO · 13 PERSONAGENS";
   statusMessage.textContent = "Engine pronta · arraste para orbitar e use o scroll para aproximar.";
   return rendererAPI;
 }).catch(error => {
