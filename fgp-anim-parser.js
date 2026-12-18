@@ -178,6 +178,35 @@ export function compileFGPA(source) {
       continue;
     }
 
+    const cameraVectorMatch = line.match(/^CAMERA\.(POS|ROT|MOV)\s*:\s*(.+)$/i);
+    if (cameraVectorMatch) {
+      const action = cameraVectorMatch[1].toUpperCase();
+      const vector = parseVector(cameraVectorMatch[2]);
+      if (!vector) addIssue(errors, lineNumber, "CAMERA." + action + " espera três coordenadas no formato x.y.z.");
+      else add(action === "POS" ? "cameraPosition" : action === "ROT" ? "cameraRotation" : "cameraMove", { vector }, action === "MOV" ? MOVE_DURATION : 0);
+      continue;
+    }
+
+    const cameraScalarMatch = line.match(/^CAMERA\.(ANGLE|ZOOM)\s*:\s*(-?(?:\d+(?:\.\d+)?|\.\d+))$/i);
+    if (cameraScalarMatch) {
+      const value = Number(cameraScalarMatch[2]);
+      const action = cameraScalarMatch[1].toUpperCase();
+      if (!Number.isFinite(value) || (action === "ANGLE" && (value <= 1 || value >= 179)) || (action === "ZOOM" && value <= 0)) {
+        addIssue(errors, lineNumber, action === "ANGLE" ? "CAMERA.ANGLE precisa estar entre 1 e 179 graus." : "CAMERA.ZOOM precisa ser maior que zero.");
+      } else add(action === "ANGLE" ? "cameraAngle" : "cameraZoom", { value });
+      continue;
+    }
+
+    const cameraTargetMatch = line.match(/^CAMERA\.(FOLLOW\.\s*|LOOKAT\s*:\s*)([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)$/i);
+    if (cameraTargetMatch) {
+      const [targetName, instanceId] = cameraTargetMatch[2].split("#");
+      const targetId = resolveCharacter(targetName);
+      const actorId = targetId && instanceId ? targetId + "#" + instanceId : targetId;
+      if (!targetId) addIssue(errors, lineNumber, "CAMERA aponta para um personagem não cadastrado.");
+      else add(cameraTargetMatch[1].toUpperCase().startsWith("FOLLOW") ? "cameraFollow" : "cameraLookAt", { targetId, actorId });
+      continue;
+    }
+
     const characterMatch = line.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\.(ASKING|ASK|PAUSA|MOV|OCULT|TOLOOK)\b\s*(?::\s*(.*))?$/i);
     if (characterMatch) {
       const [characterName, instanceId] = characterMatch[1].split("#");
@@ -262,32 +291,11 @@ export function compileFGPA(source) {
       }
     }
 
-    const cameraVectorMatch = line.match(/^CAMERA\.(POS|ROT|MOV)\s*:\s*(.+)$/i);
-    if (cameraVectorMatch) {
-      const action = cameraVectorMatch[1].toUpperCase();
-      const vector = parseVector(cameraVectorMatch[2]);
-      if (!vector) addIssue(errors, lineNumber, "CAMERA." + action + " espera três coordenadas no formato x.y.z.");
-      else add(action === "POS" ? "cameraPosition" : action === "ROT" ? "cameraRotation" : "cameraMove", { vector }, action === "MOV" ? MOVE_DURATION : 0);
-      continue;
-    }
-
-    const cameraScalarMatch = line.match(/^CAMERA\.(ANGLE|ZOOM)\s*:\s*(-?(?:\d+(?:\.\d+)?|\.\d+))$/i);
-    if (cameraScalarMatch) {
-      const value = Number(cameraScalarMatch[2]);
-      const action = cameraScalarMatch[1].toUpperCase();
-      if (!Number.isFinite(value) || (action === "ANGLE" && (value <= 1 || value >= 179)) || (action === "ZOOM" && value <= 0)) {
-        addIssue(errors, lineNumber, action === "ANGLE" ? "CAMERA.ANGLE precisa estar entre 1 e 179 graus." : "CAMERA.ZOOM precisa ser maior que zero.");
-      } else add(action === "ANGLE" ? "cameraAngle" : "cameraZoom", { value });
-      continue;
-    }
-
-    const cameraTargetMatch = line.match(/^CAMERA\.(FOLLOW\.\s*|LOOKAT\s*:\s*)([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)$/i);
-    if (cameraTargetMatch) {
-      const [targetName, instanceId] = cameraTargetMatch[2].split("#");
-      const targetId = resolveCharacter(targetName);
-      const actorId = targetId && instanceId ? targetId + "#" + instanceId : targetId;
-      if (!targetId) addIssue(errors, lineNumber, "CAMERA aponta para um personagem não cadastrado.");
-      else add(cameraTargetMatch[1].toUpperCase().startsWith("FOLLOW") ? "cameraFollow" : "cameraLookAt", { targetId, actorId });
+    const legacyCameraMatch = line.match(/^CAMERA\\.FOLLOW\\.([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\\.POS\\.ANGLE\\s*:\\s*$/i);
+    if (legacyCameraMatch) {
+      const targetId = resolveCharacter(legacyCameraMatch[1]);
+      if (!targetId) addIssue(errors, lineNumber, "CAMERA.FOLLOW aponta para um personagem não cadastrado.");
+      else add("cameraFollow", { targetId, actorId: targetId });
       continue;
     }
 
