@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  javascript-syntax:
+  javascript-checks:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,3 +18,5 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Run FGP Anim tests
+        run: npm test
