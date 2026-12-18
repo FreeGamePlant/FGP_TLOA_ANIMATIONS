@@ -448,7 +448,7 @@ test("runtime envia os novos estados cinematográficos ao renderizador", () => {
   assert.equal(state.cameraDolly, 0);
   assert.equal(state.cameraPan, 25);
   assert.equal(state.cameraTilt, -10);
-  assert.equal(state.cameraOrbit.actorId, "photon");
+  assert.equal(state.cameraOrbit, null);
   assert.equal(state.cameraFollow, "photon");
   assert.equal(state.cameraFrame.targets.length, 2);
   assert.equal(state.letterboxAmount, 0.18);
