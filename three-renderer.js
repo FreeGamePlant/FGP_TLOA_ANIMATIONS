@@ -10,7 +10,7 @@ if (!frame || !canvas) {
 }
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#070b12");
+scene.background = new THREE.Color("#abfff9");
 
 const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 200);
 scene.add(camera);
