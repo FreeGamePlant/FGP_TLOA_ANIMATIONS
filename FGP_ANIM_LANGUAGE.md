@@ -143,11 +143,27 @@ Oculta o personagem.
 
 Orienta o personagem para o outro personagem no eixo horizontal.
 
-### Câmera seguindo personagem
+### Câmera 100% controlada por código
 
-    CAMERA.FOLLOW.Proton.POS.ANGLE:
+A câmera do Live Action é somente visualização. Arraste, roda do mouse e gestos não alteram sua posição. A mesma câmera é usada na prévia e na exportação MP4.
 
-Faz a câmera acompanhar o personagem indicado. A posição e o ângulo iniciais são controlados pela câmera 3D; o usuário também pode orbitar com arraste e aproximar/afastar com a roda ou gesto equivalente.
+    CAMERA.POS: 0.0.0.10
+    CAMERA.ROT: 0.0.0
+    CAMERA.ANGLE: 50
+    CAMERA.FOLLOW.Photon
+    CAMERA.LOOKAT: Photon#2
+    CAMERA.ZOOM: 6
+    CAMERA.MOV: 0.0.2.8
+
+- `CAMERA.POS`: posição XYZ da câmera no universo.
+- `CAMERA.ROT`: rotação XYZ em graus; quando definida, substitui a orientação automática para o alvo.
+- `CAMERA.ANGLE`: campo de visão em graus, entre 1 e 179.
+- `CAMERA.FOLLOW.Personagem`: acompanha o personagem; aceita instâncias, como `CAMERA.FOLLOW.Photon#2`.
+- `CAMERA.LOOKAT: Personagem`: aponta a câmera para um personagem; aceita instâncias.
+- `CAMERA.ZOOM: 6`: distância da câmera ao alvo; maior valor afasta e menor aproxima.
+- `CAMERA.MOV: x.y.z`: move a câmera com interpolação suave de 0,75 segundo.
+
+A posição padrão é `0.0.0.9.5`, com campo de visão de 38 graus. Com FOLLOW, a posição configurada é usada como deslocamento relativo ao personagem. Sem FOLLOW ou LOOKAT, a câmera aponta para a origem. Todos os valores são recalculados a partir do tempo do roteiro, garantindo reprodução determinística.
 
 ### Letterbox
 
@@ -189,6 +205,6 @@ Esses padrões estão centralizados em fgp-anim-parser.js e podem ser alterados 
 
 ## Ainda não fechado
 
-- Parâmetros configuráveis de posição e ângulo da câmera.
+- Controles adicionais de easing e curvas de movimento da câmera.
 - Frames de rosto/expressão. Eles serão carregados quando os designs forem adicionados às pastas dos personagens.
 - Comandos independentes para legendas e sincronização de áudio. O comando ASK já é apresentado como legenda cinematográfica; ainda não há faixa de áudio.
