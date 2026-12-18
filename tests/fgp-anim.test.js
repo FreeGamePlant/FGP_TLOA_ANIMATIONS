@@ -771,3 +771,32 @@ test("MOV gera salto com squash e stretch determinísticos para partículas", ()
   assert.ok(state.characters.proton.jumpScale[1] > 1);
   assert.equal(state.characters.photon.jumpHeight, undefined);
 });
+
+
+test("Photon se desloca sem pulo e partículas retornam à escala normal após aterrissar", () => {
+  let state = null;
+  const renderer = {
+    getHomePositions() { return { proton: [0, 0, 0], photon: [1, 0, 0] }; },
+    applyState(next) { state = next; },
+    render() {}
+  };
+  const runtime = new FGPAnimRuntime(renderer);
+  const compiled = compileFGPA([
+    "SCENE.REGION",
+    "CREATE.Proton.0.0.0",
+    "Proton.MOV: 2.0.0.0",
+    "CREATE.Photon.1.0.0",
+    "Photon.MOV: 3.0.0.0",
+    "SCENE.ENDREGION"
+  ].join("\n"));
+  assert.equal(compiled.valid, true, compiled.errors.map(issue => issue.message).join("\n"));
+  runtime.load(compiled);
+  runtime.renderAt(0.375);
+  assert.ok(state.characters.proton.jumpHeight > 0.5);
+  runtime.renderAt(0.75);
+  assert.equal(state.characters.proton.jumpHeight, 0);
+  assert.deepEqual(state.characters.proton.jumpScale, [1, 1, 1]);
+  runtime.renderAt(1.125);
+  assert.equal(state.characters.photon.jumpHeight, 0);
+  assert.deepEqual(state.characters.photon.jumpScale, [1, 1, 1]);
+});
