@@ -108,9 +108,9 @@ export class FGPAnimRuntime {
         floorColor = "#ffffff";
         cameraFollow = null;
         cameraLookAt = null;
-        cameraPosition = [0, 0, 9.5];
+        cameraPosition = [0, 2.1, 8.5];
         cameraRotation = null;
-        cameraAngle = 38;
+        cameraAngle = 42;
         cameraZoom = null;
         letterbox = false;
         letterboxAmount = 0;
