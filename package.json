@@ -1,0 +1,10 @@
+{
+  "name": "fgp-tloa-atom-animations",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "TLOA Atom Animations — FGP Anim browser engine",
+  "scripts": {
+    "check": "node --check index.js && node --check three-renderer.js && node --check fgp-anim-parser.js && node --check fgp-anim-runtime.js && node --check video-exporter.js"
+  }
+}
