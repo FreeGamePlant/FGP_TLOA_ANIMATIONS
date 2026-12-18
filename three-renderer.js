@@ -207,7 +207,8 @@ function createCharacter(model) {
   group.add(speechBubble.sprite);
   speechBubbles.set(model.id, speechBubble);
 
-  group.visible = true;
+  // Personagens começam ocultos e só aparecem após um comando CREATE.
+  group.visible = false;
   scene.add(group);
   objects.set(model.id, group);
 }
