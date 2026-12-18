@@ -166,19 +166,23 @@ export function compileFGPA(source) {
       continue;
     }
 
-    const createMatch = line.match(/^CREATE\.([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\.([\s\S]+)$/i);
+    const createMatch = line.match(/^CREATE\.([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\.([\s\S]+)$/i);
     if (createMatch) {
-      const characterId = resolveCharacter(createMatch[1]);
+      const [characterName, instanceId] = createMatch[1].split("#");
+      const characterId = resolveCharacter(characterName);
+      const actorId = instanceId ? characterId + "#" + instanceId : characterId;
       const position = parseVector(createMatch[2]);
-      if (!characterId) addIssue(errors, lineNumber, "Personagem não cadastrado: " + createMatch[1] + ".");
+      if (!characterId) addIssue(errors, lineNumber, "Personagem não cadastrado: " + characterName + ".");
       else if (!position) addIssue(errors, lineNumber, "CREATE espera três coordenadas no formato x.y.z.");
-      else add("create", { characterId, position });
+      else add("create", { characterId, actorId, position });
       continue;
     }
 
-    const characterMatch = line.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*)\.(ASKING|ASK|PAUSA|MOV|OCULT|TOLOOK)\b\s*(?::\s*(.*))?$/i);
+    const characterMatch = line.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]*(?:#[A-Za-z0-9_-]+)?)\.(ASKING|ASK|PAUSA|MOV|OCULT|TOLOOK)\b\s*(?::\s*(.*))?$/i);
     if (characterMatch) {
-      const characterId = resolveCharacter(characterMatch[1]);
+      const [characterName, instanceId] = characterMatch[1].split("#");
+      const characterId = resolveCharacter(characterName);
+      const actorId = instanceId ? characterId + "#" + instanceId : characterId;
       const action = characterMatch[2].toUpperCase();
       const argument = (characterMatch[3] || "").trim();
 
@@ -213,7 +217,7 @@ export function compileFGPA(source) {
         } else if (!Number.isFinite(duration) || duration <= 0) {
           addIssue(errors, lineNumber, "A duração de ASK precisa ser maior que zero, em segundos.");
         } else {
-          add("ask", { characterId, text }, duration);
+          add("ask", { characterId, actorId, text }, duration);
         }
         continue;
       }
@@ -229,7 +233,7 @@ export function compileFGPA(source) {
         } else {
           addIssue(warnings, lineNumber, "PAUSA sem duração usa o padrão inicial de 0,5 segundo.", "warning");
         }
-        add("pause", { characterId }, duration);
+        add("pause", { characterId, actorId }, duration);
         continue;
       }
 
@@ -238,14 +242,14 @@ export function compileFGPA(source) {
         if (!position) {
           addIssue(errors, lineNumber, "MOV espera três coordenadas no formato x.y.z.");
         } else {
-          add("move", { characterId, position, interpolation: "smooth" }, MOVE_DURATION);
+          add("move", { characterId, actorId, position, interpolation: "smooth" }, MOVE_DURATION);
         }
         continue;
       }
 
       if (action === "OCULT") {
         if (argument) addIssue(errors, lineNumber, "OCULT não recebe parâmetros.");
-        else add("hide", { characterId });
+        else add("hide", { characterId, actorId });
         continue;
       }
 
@@ -253,7 +257,7 @@ export function compileFGPA(source) {
         const targetId = resolveCharacter(argument);
         if (!targetId) addIssue(errors, lineNumber, "TOLOOK precisa indicar um personagem cadastrado.");
         else if (targetId === characterId) addIssue(errors, lineNumber, "Um personagem não pode usar TOLOOK para olhar para si mesmo.");
-        else add("lookAt", { characterId, targetId });
+        else add("lookAt", { characterId, actorId, targetId });
         continue;
       }
     }
