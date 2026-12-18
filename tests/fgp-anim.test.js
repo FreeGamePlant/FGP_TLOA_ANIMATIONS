@@ -773,7 +773,7 @@ test("MOV gera salto com squash e stretch determinísticos para partículas", ()
 });
 
 
-test("Photon se desloca sem pulo e partículas retornam à escala normal após aterrissar", () => {
+test("Photon e outras partículas saltam ao se deslocar e aterrissam na escala normal", () => {
   let state = null;
   const renderer = {
     getHomePositions() { return { proton: [0, 0, 0], photon: [1, 0, 0] }; },
@@ -797,6 +797,9 @@ test("Photon se desloca sem pulo e partículas retornam à escala normal após a
   assert.equal(state.characters.proton.jumpHeight, 0);
   assert.deepEqual(state.characters.proton.jumpScale, [1, 1, 1]);
   runtime.renderAt(1.125);
+  assert.ok(state.characters.photon.jumpHeight > 0.5);
+  assert.ok(state.characters.photon.jumpScale[1] > 1);
+  runtime.renderAt(1.5);
   assert.equal(state.characters.photon.jumpHeight, 0);
   assert.deepEqual(state.characters.photon.jumpScale, [1, 1, 1]);
 });
