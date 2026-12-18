@@ -49,6 +49,7 @@ export class FGPAnimRuntime {
 
     let background = DEFAULT_BACKGROUND;
     let backgroundGradient = null;
+    let floorColor = "#d8c18a";
     let cameraFollow = null;
     let cameraLookAt = null;
     let cameraPosition = [0, 0, 9.5];
@@ -104,6 +105,7 @@ export class FGPAnimRuntime {
         }
         background = DEFAULT_BACKGROUND;
         backgroundGradient = null;
+        floorColor = "#d8c18a";
         cameraFollow = null;
         cameraLookAt = null;
         cameraPosition = [0, 0, 9.5];
@@ -171,6 +173,10 @@ export class FGPAnimRuntime {
           backgroundGradient = { ...command.gradient };
           break;
 
+        case "floorColor":
+          floorColor = command.color;
+          break;
+
         case "create":
           if (actor) {
             actor.position = [...command.position];
@@ -200,10 +206,23 @@ export class FGPAnimRuntime {
 
         case "move": {
           if (!actor) break;
-          const progress = smoothstep((time - command.start) / command.duration);
+          const rawProgress = Math.max(0, Math.min(1, (time - command.start) / command.duration));
+          const progress = smoothstep(rawProgress);
           const target = command.position;
           const previous = actor.position;
           actor.position = previous.map((value, index) => mix(value, target[index], progress));
+
+          const jumpArc = Math.sin(Math.PI * rawProgress);
+          const edgeSquash = Math.max(
+            1 - smoothstep(rawProgress / 0.18),
+            smoothstep((rawProgress - 0.82) / 0.18)
+          );
+          actor.jumpHeight = 0.62 * jumpArc;
+          actor.jumpScale = [
+            1 + 0.12 * edgeSquash - 0.035 * jumpArc,
+            1 - 0.17 * edgeSquash + 0.11 * jumpArc,
+            1 + 0.12 * edgeSquash - 0.035 * jumpArc
+          ];
           break;
         }
 
@@ -392,6 +411,7 @@ export class FGPAnimRuntime {
       characters,
       background,
       backgroundGradient,
+      floorColor,
       cameraFollow,
       cameraLookAt,
       cameraPosition,
