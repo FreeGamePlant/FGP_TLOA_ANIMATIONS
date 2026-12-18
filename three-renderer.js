@@ -450,7 +450,7 @@ function renderScene(time = 0) {
     const followedPosition = followObject.position.clone().add(followOffset);
     const blend = THREE.MathUtils.clamp(currentState.cameraFollowBlend ?? 1, 0, 1);
     cameraPosition.copy(scriptedPosition.lerp(followedPosition, blend));
-    viewTarget.copy(followObject.position);
+    if (!lookObject) viewTarget.copy(followObject.position);
   } else {
     cameraPosition.copy(viewTarget).add(offset);
   }
