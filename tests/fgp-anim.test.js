@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { compileFGPA } from "../fgp-anim-parser.js";
 import { FGPAnimRuntime } from "../fgp-anim-runtime.js";
 
@@ -333,4 +334,19 @@ test("runtime mantém posições e falas independentes entre instâncias", () =>
   assert.deepEqual(capturedState.characters["photon#2"].position, [1, 0, 0]);
   assert.deepEqual(capturedState.characters["photon#1"].speech, { text: "Primeiro!" });
   assert.equal(capturedState.characters["photon#2"].speech, null);
+});
+
+
+test("o roteiro FGPA do Episódio 001 compila sem erros", () => {
+  const episode = JSON.parse(readFileSync(
+    new URL("../Episodes/Episode-001-O-Inicio-de-Tudo.fgpa", import.meta.url),
+    "utf8"
+  ));
+  assert.equal(episode.format, "FGPA");
+  const result = compileFGPA(episode.script);
+  assert.equal(result.valid, true, result.errors.map(issue => `linha ${issue.line}: ${issue.message}`).join("\n"));
+  assert.equal(result.commands.filter(command => command.type === "sceneStart").length, 5);
+  assert.ok(result.commands.some(command => command.actorId === "photon#1"));
+  assert.ok(result.commands.some(command => command.actorId === "photon#2"));
+  assert.ok(result.commands.some(command => command.actorId === "neutrino#Novo"));
 });
