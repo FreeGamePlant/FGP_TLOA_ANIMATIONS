@@ -231,9 +231,6 @@ function createCharacter(model) {
 
   const group = new THREE.Group();
   group.add(sphere);
-  const speechBubble = createSpeechBubble(model.name, model.radius);
-  group.add(speechBubble.sprite);
-  speechBubbles.set(model.id, speechBubble);
 
   // Personagens começam ocultos e só aparecem após um comando CREATE.
   group.visible = false;
